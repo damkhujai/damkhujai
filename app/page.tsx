@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { ArrowRight, ArrowUpRight, BadgeCheck, Compass, Globe2, Github, MapPin, MessageCircle, Search, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Compass, Globe2, Github, MapPin, MessageCircle, Search, Sparkles, Zap } from "lucide-react";
 import ResultCard from "@/components/ResultCard";
 import { searchProducts, type SearchResult } from "@/lib/api";
 
@@ -42,7 +42,7 @@ export default function Home() {
 
       <section className="hero wrap">
         <div className="eyebrow"><Sparkles size={14} /> YOUR AI-POWERED VALUE FINDER</div>
-        <h1>Don't just find it.<br /><span>Find the best value.</span></h1>
+        <h1>Don&apos;t just find it.<br /><span>Find the best value.</span></h1>
         <p className="hero-copy">One search. A clearer picture. We scan public information, compare real-world feedback, and help you make a smarter buying decision.</p>
 
         <form className="search-panel" onSubmit={handleSearch}>
