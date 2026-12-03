@@ -29,9 +29,13 @@ export type SearchResponse = {
   message?: string;
 };
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "");
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
 
 export async function searchProducts(query: string, location: string): Promise<SearchResponse> {
+  if (!API_BASE) {
+    throw new Error("The search service is not connected yet. The frontend is live, but the backend API still needs to be deployed and configured.");
+  }
+
   const response = await fetch(`${API_BASE}/api/search`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
