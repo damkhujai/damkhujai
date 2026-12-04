@@ -7,19 +7,12 @@ import { ArrowLeft, ExternalLink, Loader2, LocateFixed, MapPin, Navigation } fro
 import Brand from "@/components/Brand";
 import { ALL_SELLERS, CATEGORIES, directionsUrl, distanceM, formatDistance, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
 import { sb, supabaseReady, type Shop } from "@/lib/supabase";
-import { googleMapsEnabled } from "@/lib/googleMaps";
 
-// Map libraries touch `window`, so they only load in the browser.
-// Google Maps is used when NEXT_PUBLIC_GOOGLE_MAPS_API_KEY is set; otherwise the old OpenStreetMap map is the fallback.
-const GoogleSellerMap = dynamic(() => import("@/components/GoogleSellerMap"), {
+// The map library touches `window`, so it only loads in the browser.
+const SellerMap = dynamic(() => import("@/components/SellerMap"), {
   ssr: false,
   loading: () => <div className="sm-map sm-map-loading">Loading map…</div>
 });
-const LeafletSellerMap = dynamic(() => import("@/components/SellerMap"), {
-  ssr: false,
-  loading: () => <div className="sm-map sm-map-loading">Loading map…</div>
-});
-const SellerMap = googleMapsEnabled() ? GoogleSellerMap : LeafletSellerMap;
 
 const RADII = [
   { label: "1 km", m: 1000 },
@@ -191,7 +184,7 @@ export default function MapPage() {
         </div>
 
         <p className="disclaimer">
-          Pins are placed from coordinates entered by DAMKHUJ AI. Vendors and hours can change, so confirm before you go. {googleMapsEnabled() ? "Map data © Google." : <>Map data © OpenStreetMap contributors.{" "}<a className="source-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">License <ExternalLink size={10} /></a></>}
+          Pins are placed from coordinates entered by DAMKHUJ AI. Vendors and hours can change, so confirm before you go. Map data © Mapbox © OpenStreetMap contributors.{" "}<a className="source-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">License <ExternalLink size={10} /></a>
         </p>
       </section>
     </main>

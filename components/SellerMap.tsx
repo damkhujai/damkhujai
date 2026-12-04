@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { useEffect, useRef, useState } from "react";
+import mapboxgl from "mapbox-gl";
+import "mapbox-gl/dist/mapbox-gl.css";
 import { directionsUrl, distanceM, formatDistance, type LatLng, type Seller } from "@/lib/sellers";
-
-const DHAKA: [number, number] = [23.8103, 90.4125];
+import { DHAKA, EMPTY_FC, MAPBOX_STYLE, MAPBOX_TOKEN, accuracyCircle, mapboxEnabled } from "@/lib/mapbox";
 
 type Props = {
   sellers: Seller[];
@@ -16,25 +15,27 @@ type Props = {
   onSelect: (id: string) => void;
 };
 
-function pinIcon(color: string, active: boolean) {
-  return L.divIcon({
-    className: "sm-pin-wrap",
-    html: `<span class="sm-pin${active ? " active" : ""}" style="--c:${color}"></span>`,
-    iconSize: [30, 38],
-    iconAnchor: [15, 36],
-    popupAnchor: [0, -32]
-  });
+// Wrapper keeps Mapbox's own positioning transform separate from the rotated pin shape.
+function pinEl(color: string): { wrap: HTMLElement; pin: HTMLElement } {
+  const wrap = document.createElement("div");
+  wrap.className = "sm-pin-wrap";
+  wrap.style.width = "30px";
+  wrap.style.height = "38px";
+  wrap.style.cursor = "pointer";
+  const pin = document.createElement("span");
+  pin.className = "sm-pin";
+  pin.style.setProperty("--c", color);
+  wrap.appendChild(pin);
+  return { wrap, pin };
 }
 
 // Built with DOM nodes (not HTML strings) so seller text can never inject markup.
 function popupContent(s: Seller, userPos: LatLng | null): HTMLElement {
   const root = document.createElement("div");
   root.className = "sm-popup";
-
   const title = document.createElement("strong");
   title.textContent = s.name;
   root.appendChild(title);
-
   const line = (text?: string) => {
     if (!text) return;
     const p = document.createElement("p");
@@ -46,7 +47,6 @@ function popupContent(s: Seller, userPos: LatLng | null): HTMLElement {
   line(s.hours ? `Hours: ${s.hours}` : undefined);
   line(s.phone ? `Phone: ${s.phone}` : undefined);
   if (userPos) line(`${formatDistance(distanceM(userPos, s))} from you`);
-
   const a = document.createElement("a");
   a.href = directionsUrl(s);
   a.target = "_blank";
@@ -58,88 +58,134 @@ function popupContent(s: Seller, userPos: LatLng | null): HTMLElement {
 
 export default function SellerMap({ sellers, color, userPos, accuracy, selectedId, onSelect }: Props) {
   const elRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const sellerLayer = useRef<L.LayerGroup | null>(null);
-  const userLayer = useRef<L.LayerGroup | null>(null);
-  const markers = useRef<Map<string, L.Marker>>(new Map());
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const popupRef = useRef<mapboxgl.Popup | null>(null);
+  const markers = useRef<Map<string, { marker: mapboxgl.Marker; pin: HTMLElement; seller: Seller }>>(new Map());
+  const userMarker = useRef<mapboxgl.Marker | null>(null);
   const onSelectRef = useRef(onSelect);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
+  const enabled = mapboxEnabled();
+
   useEffect(() => {
     onSelectRef.current = onSelect;
   }, [onSelect]);
 
   // Create the map once.
   useEffect(() => {
-    if (!elRef.current || mapRef.current) return;
-    const map = L.map(elRef.current, { zoomControl: true }).setView(DHAKA, 12);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'
-    }).addTo(map);
-    sellerLayer.current = L.layerGroup().addTo(map);
-    userLayer.current = L.layerGroup().addTo(map);
-    mapRef.current = map;
+    if (!enabled || !elRef.current || mapRef.current) return;
+    mapboxgl.accessToken = MAPBOX_TOKEN;
     const markerStore = markers.current;
+    let loaded = false;
+    const map = new mapboxgl.Map({
+      container: elRef.current,
+      style: MAPBOX_STYLE,
+      center: [DHAKA.lng, DHAKA.lat],
+      zoom: 12
+    });
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
+    map.addControl(new mapboxgl.FullscreenControl(), "top-right");
+    popupRef.current = new mapboxgl.Popup({ maxWidth: "260px", offset: [0, -36] });
+    map.on("load", () => {
+      loaded = true;
+      map.addSource("accuracy", { type: "geojson", data: EMPTY_FC });
+      map.addLayer({ id: "accuracy-fill", type: "fill", source: "accuracy", paint: { "fill-color": "#3b82f6", "fill-opacity": 0.12 } });
+      map.addLayer({ id: "accuracy-line", type: "line", source: "accuracy", paint: { "line-color": "#3b82f6", "line-width": 1 } });
+      setReady(true);
+    });
+    // Before the map has loaded, an error almost always means a bad token or style URL.
+    map.on("error", (e) => {
+      if (!loaded) setError(e.error?.message || "Could not load the map. Check the Mapbox token.");
+    });
+    mapRef.current = map;
     return () => {
+      popupRef.current?.remove();
+      popupRef.current = null;
+      markerStore.forEach(({ marker }) => marker.remove());
+      markerStore.clear();
+      userMarker.current?.remove();
+      userMarker.current = null;
       map.remove();
       mapRef.current = null;
-      sellerLayer.current = null;
-      userLayer.current = null;
-      markerStore.clear();
+      setReady(false);
     };
-  }, []);
+  }, [enabled]);
 
-  // Draw seller pins for the current (already category-filtered) list, then fit the view.
+  // Seller pins for the current (already category-filtered) list, then fit the view.
   useEffect(() => {
     const map = mapRef.current;
-    const layer = sellerLayer.current;
-    if (!map || !layer) return;
-    layer.clearLayers();
+    if (!ready || !map) return;
+    markers.current.forEach(({ marker }) => marker.remove());
     markers.current.clear();
+    popupRef.current?.remove();
 
     for (const s of sellers) {
-      const m = L.marker([s.lat, s.lng], { icon: pinIcon(color, false), title: s.name, keyboard: true });
-      m.bindPopup(popupContent(s, userPos), { maxWidth: 260 });
-      m.on("click", () => onSelectRef.current(s.id));
-      m.addTo(layer);
-      markers.current.set(s.id, m);
+      const { wrap, pin } = pinEl(color);
+      wrap.title = s.name;
+      wrap.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        onSelectRef.current(s.id);
+      });
+      const marker = new mapboxgl.Marker({ element: wrap, anchor: "bottom", offset: [0, 2] }).setLngLat([s.lng, s.lat]).addTo(map);
+      markers.current.set(s.id, { marker, pin, seller: s });
     }
 
-    const points: L.LatLngTuple[] = sellers.map((s) => [s.lat, s.lng]);
-    if (userPos) points.push([userPos.lat, userPos.lng]);
-    if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 16 });
-    else if (points.length === 1) map.setView(points[0], 15);
-    else map.setView(DHAKA, 12);
-  }, [sellers, color, userPos]);
+    const points: [number, number][] = sellers.map((s) => [s.lng, s.lat]);
+    if (userPos) points.push([userPos.lng, userPos.lat]);
+    if (points.length > 1) {
+      const bounds = new mapboxgl.LngLatBounds(points[0], points[0]);
+      points.forEach((p) => bounds.extend(p));
+      map.fitBounds(bounds, { padding: 40, maxZoom: 16, duration: 0 });
+    } else if (points.length === 1) {
+      map.jumpTo({ center: points[0], zoom: 15 });
+    } else {
+      map.jumpTo({ center: [DHAKA.lng, DHAKA.lat], zoom: 12 });
+    }
+  }, [sellers, color, userPos, ready]);
 
-  // "You are here" marker.
+  // "You are here" marker + accuracy circle.
   useEffect(() => {
-    const layer = userLayer.current;
-    if (!layer) return;
-    layer.clearLayers();
-    if (!userPos) return;
-    if (accuracy && accuracy > 0 && accuracy < 3000) {
-      L.circle([userPos.lat, userPos.lng], { radius: accuracy, color: "#3b82f6", weight: 1, fillColor: "#3b82f6", fillOpacity: 0.12, interactive: false }).addTo(layer);
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    userMarker.current?.remove();
+    userMarker.current = null;
+    const src = map.getSource("accuracy") as mapboxgl.GeoJSONSource | undefined;
+    if (!userPos) {
+      src?.setData(EMPTY_FC);
+      return;
     }
-    L.marker([userPos.lat, userPos.lng], {
-      icon: L.divIcon({ className: "sm-pin-wrap", html: '<span class="sm-me"></span>', iconSize: [22, 22], iconAnchor: [11, 11] }),
-      title: "You are here",
-      zIndexOffset: 1000
-    })
-      .bindTooltip("You are here", { direction: "top", offset: [0, -10] })
-      .addTo(layer);
-  }, [userPos, accuracy]);
+    src?.setData(accuracy && accuracy > 0 && accuracy < 3000 ? accuracyCircle(userPos, accuracy) : EMPTY_FC);
+    const me = document.createElement("span");
+    me.className = "sm-me";
+    me.title = "You are here";
+    userMarker.current = new mapboxgl.Marker({ element: me }).setLngLat([userPos.lng, userPos.lat]).addTo(map);
+  }, [userPos, accuracy, ready]);
 
   // Highlight + open the selected seller.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-    for (const [id, m] of markers.current) m.setIcon(pinIcon(color, id === selectedId));
+    if (!ready || !map) return;
+    markers.current.forEach(({ pin }, id) => pin.classList.toggle("active", id === selectedId));
     if (!selectedId) return;
-    const m = markers.current.get(selectedId);
-    if (!m) return;
-    map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 16), { duration: 0.6 });
-    m.openPopup();
-  }, [selectedId, color, sellers]);
+    const entry = markers.current.get(selectedId);
+    if (!entry) return;
+    const { seller } = entry;
+    map.flyTo({ center: [seller.lng, seller.lat], zoom: Math.max(map.getZoom(), 16), duration: 600 });
+    popupRef.current?.setLngLat([seller.lng, seller.lat]).setDOMContent(popupContent(seller, userPos)).addTo(map);
+  }, [selectedId, color, sellers, userPos, ready]);
 
-  return <div ref={elRef} className="sm-map" role="application" aria-label="Seller map" />;
+  if (!enabled) {
+    return (
+      <div className="sm-map sm-map-loading" style={{ padding: 20, textAlign: "center" }}>
+        Map not set up yet. Add <code>NEXT_PUBLIC_MAPBOX_TOKEN</code> in Vercel and redeploy.
+      </div>
+    );
+  }
+  if (error) return <div className="sm-map sm-map-loading" style={{ padding: 20, textAlign: "center" }}>{error}</div>;
+  return (
+    <div className="sm-map" style={{ position: "relative" }}>
+      <div ref={elRef} style={{ position: "absolute", inset: 0 }} role="application" aria-label="Seller map" />
+      {!ready && <div className="sm-map-loading" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>Loading map…</div>}
+    </div>
+  );
 }

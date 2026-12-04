@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, ExternalLink, MapPin, ShieldCheck } from "lucide-react";
 import Brand from "@/components/Brand";
 import type { SearchResult } from "@/lib/api";
-import { mapEmbedUrl, mapOpenUrl, mapQueryFor, priceLabel, safeUrl } from "@/lib/format";
+import QueryMap from "@/components/QueryMap";
+import { mapOpenUrl, mapQueryFor, priceLabel, safeUrl } from "@/lib/format";
 
 function Header() {
   return (
@@ -104,7 +105,7 @@ export default function ProductPage() {
             <h2><MapPin size={17} /> Seller location map</h2>
             <p className="detail-muted">{item.location || "A precise shop address was not present in the available source data."}</p>
             <div className="detail-map">
-              <iframe title="Seller map" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={mapEmbedUrl(q)} />
+              <QueryMap query={q} height={260} title="Seller map" />
             </div>
             <p className="detail-muted">
               This map searches for the seller and location text. It does not confirm the exact shop pin or calculate travel distance. Those require a verified address or coordinates.
