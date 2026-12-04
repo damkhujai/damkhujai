@@ -1,69 +1,56 @@
-# DAMKHUJ AI — Frontend
+# DAMKHUJ AI
 
-A responsive Next.js frontend for DAMKHUJ AI, a value-discovery platform that compares public listings and evidence to help people make better buying decisions.
+A Next.js app for discovering and comparing public product, restaurant, shop and service listings using web evidence and AI-assisted analysis.
 
 ## Stack
 
-- Next.js 15 (App Router)
-- React 19 + TypeScript
-- Lucide icons
+- Next.js 15 (App Router), React 19 and TypeScript
+- Tavily Search API for public web discovery
+- Gemini API for evidence extraction and value ranking
+- Vercel for hosting the website and server-side search endpoint
 
 ## Run locally
 
 ```bash
 npm install
 cp .env.example .env.local
+```
+
+Add your private API keys to `.env.local`, then run:
+
+```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open http://localhost:3000.
 
-Set `NEXT_PUBLIC_API_BASE_URL` in `.env.local` to the URL of your backend (default: `http://localhost:8000`).
+## Required environment variables
 
-## Backend contract
+Set these in Vercel Project Settings → Environment Variables (and in `.env.local` for local development):
 
-The search form sends:
+- `TAVILY_API_KEY`: Tavily Search API key
+- `GEMINI_API_KEY`: Google Gemini API key
+- `GEMINI_MODEL`: model ID available to your Gemini API key; defaults to `gemini-4-hydrogen`
 
-```json
-{
-  "query": "best pizza under 500 taka",
-  "location": "Dhaka, Bangladesh",
-  "currency": "BDT"
-}
-```
+These are server-only variables. Never expose them through `NEXT_PUBLIC_*` variables or commit them to Git.
 
-to `POST /api/search`.
+After adding or changing Vercel environment variables, redeploy the project.
 
-Expected response:
+## Search flow
 
-```json
-{
-  "search_id": "search_123",
-  "status": "completed",
-  "results": [
-    {
-      "id": "item_1",
-      "name": "Example option",
-      "price": 450,
-      "currency": "BDT",
-      "seller": "Example seller",
-      "location": "Dhaka",
-      "value_score": 88,
-      "reliability_score": 82,
-      "evidence_confidence": 76,
-      "advantages": ["Good value"],
-      "disadvantages": ["Confirm current price"],
-      "explanation": "Why this option is worth considering.",
-      "sources": [{ "name": "Source", "url": "https://example.com" }]
-    }
-  ]
-}
-```
+The browser calls `POST /api/search`. The Next.js server route:
 
-The frontend currently expects the endpoint to return completed results in one response. If your backend uses a queued/polling workflow or different field names, update `lib/api.ts` and the result mapping accordingly.
+1. Sends one basic-depth Tavily search (keeps the first version economical).
+2. Passes up to eight search snippets and source URLs to Gemini.
+3. Asks Gemini to extract matching options and score value, reliability and evidence confidence.
+4. Maps AI-selected source indexes back to the original URLs, so the model cannot invent source links.
+5. Returns ranked results to the existing result cards.
 
-## Security
+The response includes `results` with `name`, `price`, `currency`, `seller`, `location`, scores, advantages, disadvantages, explanation and sources.
 
-- Never put Gemini, Tavily, or other private API keys in frontend code or any `NEXT_PUBLIC_*` variable.
-- Keep provider keys in the backend environment only.
-- Do not commit `.env.local`.
+## Important limitations
+
+- Search results depend on what the search provider can access publicly. This does not scrape private Facebook groups or bypass platform restrictions.
+- A displayed price is only as current as its cited public evidence. Confirm price and availability with the seller.
+- Scores are AI estimates based on available evidence, not independently verified ratings.
+- The initial version uses one web search and one Gemini analysis per user search. Usage limits and provider charges/free-tier quotas apply.
