@@ -54,3 +54,32 @@ The response includes `results` with `name`, `price`, `currency`, `seller`, `loc
 - A displayed price is only as current as its cited public evidence. Confirm price and availability with the seller.
 - Scores are AI estimates based on available evidence, not independently verified ratings.
 - The initial version uses one web search and one Gemini analysis per user search. Usage limits and provider charges/free-tier quotas apply.
+
+## Seller maps (`/map`)
+
+Three separate maps (Food Courts, Street Thrifting, Others & Street Vendors) powered by Leaflet + OpenStreetMap (no API key needed). Choosing a category shows **only** that category's pins and list. "Use my location" shows the visitor on the map, sorts the list nearest-first and enables a 1 / 3 / 5 km filter.
+
+### Adding sellers
+
+Edit `data/sellers.json` (in GitHub: open the file → pencil icon → commit). Vercel redeploys automatically. Each entry:
+
+```json
+{
+  "id": "unique-id",
+  "name": "Shop or place name",
+  "category": "food-court",
+  "lat": 23.7808,
+  "lng": 90.4167,
+  "area": "Banani",
+  "address": "optional",
+  "description": "optional",
+  "hours": "optional",
+  "phone": "optional",
+  "tags": ["optional", "tags"]
+}
+```
+
+- `category` must be one of `food-court`, `thrifting`, `others`.
+- `id` must be unique. Entries with an invalid category or coordinates are skipped.
+- Get `lat`/`lng`: in Google Maps right-click the spot and click the coordinates to copy (first number = lat, second = lng).
+- Delete the `SAMPLE` entries once you add real ones.

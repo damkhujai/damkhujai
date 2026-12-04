@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { ArrowRight, ArrowUpRight, BadgeCheck, Loader2, MapPin, MapPinned, Search, ShieldCheck, Sparkles, Tag, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import Brand from "@/components/Brand";
 import LocationMap from "@/components/LocationMap";
 
@@ -34,7 +35,7 @@ export default function Home() {
     <main className="site-shell">
       <header className="site-nav wrap">
         <Brand />
-        <nav className="nav-links" aria-label="Main"><a href="#search">Home</a><a href="#how-it-works">How It Works</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+        <nav className="nav-links" aria-label="Main"><a href="#search">Home</a><Link href="/map">Seller Maps</Link><a href="#how-it-works">How It Works</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
         <a className="nav-cta" href="#search">Start Searching <ArrowUpRight size={15}/></a>
       </header>
 
@@ -54,6 +55,16 @@ export default function Home() {
         <LocationMap onLocationFound={setLocation} />
         <div className="hero-trust">
           <div><Sparkles/><b>AI-Powered Discovery</b></div><div><Tag/><b>Price Comparison</b></div><div><ShieldCheck/><b>Evidence-Based Results</b></div><div><MapPin/><b>Location-Based Discovery</b></div>
+        </div>
+      </section>
+
+      <section className="sm-home wrap" id="seller-maps">
+        <div className="section-kicker">SELLER MAPS</div><h2>Browse our own seller maps.</h2>
+        <p className="section-intro">Hand-picked places, each on its own map. See where you are and what is nearby.</p>
+        <div className="sm-home-grid">
+          <Link href="/map?c=food-court" className="sm-home-card" style={{ "--c": "#ffba4b" } as React.CSSProperties}><i /><h3>Food Courts</h3><p>Food courts and eating halls.</p><span>Open map <ArrowUpRight size={14}/></span></Link>
+          <Link href="/map?c=thrifting" className="sm-home-card" style={{ "--c": "#b98bff" } as React.CSSProperties}><i /><h3>Street Thrifting</h3><p>Street thrift markets and second-hand spots.</p><span>Open map <ArrowUpRight size={14}/></span></Link>
+          <Link href="/map?c=others" className="sm-home-card" style={{ "--c": "#39ff9a" } as React.CSSProperties}><i /><h3>Others &amp; Street Vendors</h3><p>Street vendors and everything else.</p><span>Open map <ArrowUpRight size={14}/></span></Link>
         </div>
       </section>
 
