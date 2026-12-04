@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { ArrowRight, ArrowUpRight, BadgeCheck, Compass, Globe2, Github, MapPin, MessageCircle, Search, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Globe2, Github, MapPin, MessageCircle, Search, Sparkles, Zap } from "lucide-react";
 import ResultCard from "@/components/ResultCard";
 import { searchProducts, type SearchResult } from "@/lib/api";
 
@@ -36,7 +36,7 @@ export default function Home() {
   return (
     <main>
       <nav className="nav wrap">
-        <a className="brand" href="#"><span className="brand-mark"><Compass size={21} /></span><span>DAMKHUJ<span className="brand-ai"> AI</span><small>FIND THE REAL VALUE</small></span></a>
+        <a className="brand" href="#" aria-label="DAMKHUJ AI home"><img className="brand-logo" src="/damkhuj-ai-logo.svg" alt="" /><span>DAMKHUJ<span className="brand-ai"> AI</span><small>Bhai, Last koto rakhben?</small></span></a>
         <div className="nav-right"><span className="status-dot" /> Built for smarter spending <a href="#how-it-works">How it works <ArrowUpRight size={14} /></a></div>
       </nav>
 
@@ -70,7 +70,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="footer"><div className="wrap footer-inner"><a className="brand" href="#"><span className="brand-mark"><Compass size={18} /></span><span>DAMKHUJ<span className="brand-ai"> AI</span><small>FIND THE REAL VALUE</small></span></a><span>Spend smarter. Choose better.</span><span>© 2026 DAMKHUJ AI</span></div></footer>
+      <footer className="footer"><div className="wrap footer-inner"><a className="brand" href="#" aria-label="DAMKHUJ AI home"><img className="brand-logo footer-logo" src="/damkhuj-ai-logo.svg" alt="" /><span>DAMKHUJ<span className="brand-ai"> AI</span><small>Bhai, Last koto rakhben?</small></span></a><span>Spend smarter. Choose better.</span><span>© 2026 DAMKHUJ AI</span></div></footer>
     </main>
   );
 }
