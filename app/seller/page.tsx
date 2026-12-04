@@ -5,7 +5,8 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import Brand from "@/components/Brand";
-import AuthBox, { useUser } from "@/components/AuthBox";
+import AccountMenu from "@/components/AccountMenu";
+import { useUser } from "@/components/AuthBox";
 import { CATEGORIES } from "@/lib/sellers";
 import { sb, supabaseReady, type Shop } from "@/lib/supabase";
 import type { LatLng } from "@/lib/sellers";
@@ -27,21 +28,18 @@ export default function SellerPage() {
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
-  const [isAdmin, setIsAdmin] = useState(false);
   const load = useCallback(async () => {
     if (!user) return;
     const { data } = await sb().from("shops").select("*").eq("owner_id", user.id).order("created_at", { ascending: false });
     setMine((data as Shop[]) || []);
   }, [user]);
-  useEffect(() => {
-    if (!user) return setIsAdmin(false);
-    load();
-    sb().from("admins").select("email").then(({ data }) => setIsAdmin(Boolean(data && data.length)));
-  }, [user, load]);
+  useEffect(() => { if (user) load(); }, [user, load]);
+  const [owner, setOwner] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
+    if (!owner) return setMsg("Please confirm that you are the owner of this store.");
     if (!pos || !Number.isFinite(pos.lat) || !Number.isFinite(pos.lng)) return setMsg("Pick your shop location on the map first.");
     if (pos.lat < 20.5 || pos.lat > 26.8 || pos.lng < 88.0 || pos.lng > 92.8) return setMsg("That pin is outside Bangladesh. Move it onto your shop.");
     setBusy(true); setMsg("");
@@ -53,7 +51,7 @@ export default function SellerPage() {
     });
     setBusy(false);
     if (error) return setMsg(error.message.includes("check constraint") ? "Check the name, and make sure the pin is inside Bangladesh." : error.message);
-    setF(empty); setPos(null); setPickerKey((k) => k + 1); setMsg("Submitted. Your shop will appear on the map after the admin approves it.");
+    setF(empty); setOwner(false); setPos(null); setPickerKey((k) => k + 1); setMsg("Submitted. Your shop will appear on the map after the admin approves it.");
     load();
   }
 
@@ -66,26 +64,33 @@ export default function SellerPage() {
     <main className="site-shell">
       <header className="site-nav wrap">
         <Brand />
-        <Link className="nav-cta" href="/map">Maps <ArrowLeft size={14} /></Link>
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}><Link className="nav-cta" href="/map">Maps <ArrowLeft size={14} /></Link><AccountMenu /></div>
       </header>
       <section className="page-main wrap">
         <div className="page-heading"><div>
-          <div className="section-kicker">SELLER PORTAL</div>
-          <h1>Add your shop to the map</h1>
-          <p>Log in, submit your shop, and it goes live once the admin approves it.</p>
-        </div>{isAdmin && <Link className="nav-cta" href="/admin">Open admin panel</Link>}{user && <button className="auth-switch" onClick={() => sb().auth.signOut()}>Log out ({user.email})</button>}</div>
+          <div className="section-kicker">LIST A STORE</div>
+          <h1>Add your store to the map</h1>
+          <p>Store owners: submit your store here. It goes live once the admin approves it, and visitors can then rate and review it.</p>
+        </div></div>
 
         {!supabaseReady() && <div className="inline-error">Supabase is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.</div>}
         {user === undefined && <div className="loading-state">Loading…</div>}
-        {user === null && <AuthBox allowSignup title="Seller log in" />}
+        {user === null && (
+          <div className="detail-panel" style={{ maxWidth: 440 }}>
+            <h2>Log in to add a store</h2>
+            <p className="detail-muted">Sellers need to log in before adding a store to our map. Everyone uses the same login.</p>
+            <Link className="primary-cta" href="/login?next=/seller">Log in / Sign up</Link>
+          </div>
+        )}
 
         {user && (
           <div className="detail-layout">
             <form className="detail-panel seller-form" onSubmit={submit}>
-              <h2>New shop</h2>
-              <label>Shop name *<input required minLength={2} maxLength={100} value={f.name} onChange={set("name")} /></label>
+              <h2>New store</h2>
+              <label className="owner-check"><input type="checkbox" checked={owner} onChange={(e) => setOwner(e.target.checked)} /> <span><strong>I am the owner of this store</strong><br />আমি এই দোকানের মালিক</span></label>
+              <label>Store name *<input required minLength={2} maxLength={100} value={f.name} onChange={set("name")} /></label>
               <label>Category *<select value={f.category} onChange={set("category")}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
-              <div className="seller-field"><span className="detail-muted">Shop location * (tap the map to place the pin)</span><LocationPicker key={pickerKey} value={pos} onChange={setPos} /></div>
+              <div className="seller-field"><span className="detail-muted">Store location * (tap the map to place the pin)</span><LocationPicker key={pickerKey} value={pos} onChange={setPos} /></div>
               <label>Area<input value={f.area} onChange={set("area")} placeholder="Banani" /></label>
               <label>Address<input value={f.address} onChange={set("address")} /></label>
               <label>Opening hours<input value={f.hours} onChange={set("hours")} placeholder="10am – 10pm" /></label>

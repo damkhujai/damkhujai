@@ -15,3 +15,8 @@ export type Shop = {
   lat: number; lng: number; area: string | null; address: string | null; description: string | null; hours: string | null;
   phone: string | null; tags: string[] | null; status: "pending" | "approved" | "rejected"; admin_note: string | null; created_at: string;
 };
+
+export type Review = {
+  id: string; shop_id: string; user_id: string; user_email: string | null;
+  rating: number; comment: string | null; created_at: string; updated_at: string;
+};

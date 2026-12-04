@@ -5,7 +5,8 @@ import dynamic from "next/dynamic";
 import { ExternalLink, Loader2, LocateFixed } from "lucide-react";
 import Bi from "@/components/Bi";
 import { CATEGORIES, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
-import { useSellers } from "@/lib/useSellers";
+import ReviewModal from "@/components/ReviewModal";
+import { isReviewable, useSellers } from "@/lib/useSellers";
 
 // Mapbox touches `window`, so it only loads in the browser.
 const SellerMap = dynamic(() => import("@/components/SellerMap"), {
@@ -31,7 +32,8 @@ const GOOGLE_FILTERS: { bn: string; en: string; query: string }[] = [
 type Locate = "idle" | "locating" | "found" | "denied" | "unsupported" | "error";
 
 export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: string) => void }) {
-  const allSellers = useSellers();
+  const { sellers: allSellers, reload } = useSellers();
+  const [reviewing, setReviewing] = useState<Seller | null>(null);
 
   // Either one of our own categories (null = all of them) ...
   const [cat, setCat] = useState<CategoryId | null>(null);
@@ -103,6 +105,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
               accuracy={accuracy}
               selectedId={selectedId}
               onSelect={setSelectedId}
+              onReview={(id) => { const s = allSellers.find((x) => x.id === id); if (s && isReviewable(s)) setReviewing(s); }}
             />
           </div>
         ) : (
@@ -178,6 +181,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
           )}
         </div>
       </div>
+      <ReviewModal seller={reviewing} onClose={() => setReviewing(null)} onChanged={reload} />
     </section>
   );
 }

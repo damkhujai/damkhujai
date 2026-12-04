@@ -17,10 +17,12 @@ type Props = {
   accuracy?: number;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Called when the visitor taps "Rate & review" on a seller-added shop. */
+  onReview?: (id: string) => void;
 };
 
 // Wrapper keeps Mapbox's own positioning transform separate from the rotated pin shape.
-function pinEl(color: string): { wrap: HTMLElement; pin: HTMLElement } {
+function pinEl(color: string, rating?: number, count?: number): { wrap: HTMLElement; pin: HTMLElement } {
   const wrap = document.createElement("div");
   wrap.className = "sm-pin-wrap";
   wrap.style.width = "30px";
@@ -30,11 +32,18 @@ function pinEl(color: string): { wrap: HTMLElement; pin: HTMLElement } {
   pin.className = "sm-pin";
   pin.style.setProperty("--c", color);
   wrap.appendChild(pin);
+  // Stores with reviews show their average rating above the pin.
+  if (rating && count) {
+    const badge = document.createElement("span");
+    badge.className = "sm-rate";
+    badge.textContent = `★ ${rating.toFixed(1)}`;
+    wrap.appendChild(badge);
+  }
   return { wrap, pin };
 }
 
 // Built with DOM nodes (not HTML strings) so seller text can never inject markup.
-function popupContent(s: Seller, userPos: LatLng | null): HTMLElement {
+function popupContent(s: Seller, userPos: LatLng | null, onReview?: () => void): HTMLElement {
   const root = document.createElement("div");
   root.className = "sm-popup";
   const title = document.createElement("strong");
@@ -46,6 +55,12 @@ function popupContent(s: Seller, userPos: LatLng | null): HTMLElement {
     p.textContent = text;
     root.appendChild(p);
   };
+  if (s.id.startsWith("u-")) {
+    const r = document.createElement("p");
+    r.className = "sm-popup-rate";
+    r.textContent = s.reviewCount && s.rating ? `★ ${s.rating.toFixed(1)} (${s.reviewCount}) · রেটিং · Rating` : "রেটিং নেই · No ratings yet";
+    root.appendChild(r);
+  }
   line([s.area, s.address].filter(Boolean).join(" · "));
   line(s.description);
   line(s.hours ? `সময় · Hours: ${s.hours}` : undefined);
@@ -57,23 +72,33 @@ function popupContent(s: Seller, userPos: LatLng | null): HTMLElement {
   a.rel = "noreferrer";
   a.textContent = "দিকনির্দেশ · Directions ↗";
   root.appendChild(a);
+  if (onReview && s.id.startsWith("u-")) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "sm-popup-btn";
+    b.textContent = "রিভিউ ও রেটিং · Rate & review";
+    b.addEventListener("click", onReview);
+    root.appendChild(b);
+  }
   return root;
 }
 
-export default function SellerMap({ sellers, color, colorOf, controlPos = "top-right", userPos, accuracy, selectedId, onSelect }: Props) {
+export default function SellerMap({ sellers, color, colorOf, controlPos = "top-right", userPos, accuracy, selectedId, onSelect, onReview }: Props) {
   const elRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const popupRef = useRef<mapboxgl.Popup | null>(null);
   const markers = useRef<Map<string, { marker: mapboxgl.Marker; pin: HTMLElement; seller: Seller }>>(new Map());
   const userMarker = useRef<mapboxgl.Marker | null>(null);
   const onSelectRef = useRef(onSelect);
+  const onReviewRef = useRef(onReview);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const enabled = mapboxEnabled();
 
   useEffect(() => {
     onSelectRef.current = onSelect;
-  }, [onSelect]);
+    onReviewRef.current = onReview;
+  }, [onSelect, onReview]);
 
   // Create the map once.
   useEffect(() => {
@@ -124,7 +149,7 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
     popupRef.current?.remove();
 
     for (const s of sellers) {
-      const { wrap, pin } = pinEl(colorOf ? colorOf(s) : color);
+      const { wrap, pin } = pinEl(colorOf ? colorOf(s) : color, s.rating, s.reviewCount);
       wrap.title = s.name;
       wrap.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -175,7 +200,7 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
     if (!entry) return;
     const { seller } = entry;
     map.flyTo({ center: [seller.lng, seller.lat], zoom: Math.max(map.getZoom(), 16), duration: 600 });
-    popupRef.current?.setLngLat([seller.lng, seller.lat]).setDOMContent(popupContent(seller, userPos)).addTo(map);
+    popupRef.current?.setLngLat([seller.lng, seller.lat]).setDOMContent(popupContent(seller, userPos, onReviewRef.current ? () => onReviewRef.current?.(seller.id) : undefined)).addTo(map);
   }, [selectedId, color, sellers, userPos, ready]);
 
   if (!enabled) {

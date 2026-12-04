@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import Bi from "@/components/Bi";
 import { sb, supabaseReady } from "@/lib/supabase";
 
 /** undefined = still loading, null = signed out */
@@ -16,7 +17,20 @@ export function useUser(): User | null | undefined {
   return user;
 }
 
-export default function AuthBox({ allowSignup, title }: { allowSignup: boolean; title: string }) {
+/** true / false once known, null while loading or signed out. Admins are the emails in the `admins` table. */
+export function useIsAdmin(user: User | null | undefined): boolean | null {
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!user) { setIsAdmin(null); return; }
+    let live = true;
+    sb().from("admins").select("email").then(({ data }) => { if (live) setIsAdmin(Boolean(data && data.length)); });
+    return () => { live = false; };
+  }, [user]);
+  return isAdmin;
+}
+
+/** The one login / sign-up form for everybody: visitors, sellers and admins. */
+export default function AuthBox() {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -36,16 +50,14 @@ export default function AuthBox({ allowSignup, title }: { allowSignup: boolean; 
 
   return (
     <form className="auth-box" onSubmit={submit}>
-      <h2>{mode === "in" ? title : "Create seller account"}</h2>
+      <h2>{mode === "in" ? <Bi bn="লগইন" en="Log in" /> : <Bi bn="অ্যাকাউন্ট খুলুন" en="Create account" />}</h2>
       <label>Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
       <label>Password<input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"} /></label>
       {msg && <p className="auth-msg">{msg}</p>}
       <button className="primary-cta" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "in" ? "Log in" : "Sign up"}</button>
-      {allowSignup && (
-        <button type="button" className="auth-switch" onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(""); }}>
-          {mode === "in" ? "New seller? Create an account" : "Already have an account? Log in"}
-        </button>
-      )}
+      <button type="button" className="auth-switch" onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(""); }}>
+        {mode === "in" ? "New here? Create an account" : "Already have an account? Log in"}
+      </button>
     </form>
   );
 }

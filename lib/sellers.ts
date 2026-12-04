@@ -14,6 +14,9 @@ export type Seller = {
   hours?: string;
   phone?: string;
   tags?: string[];
+  /** Average rating (1-5) and review count; only for shops added by sellers. */
+  rating?: number;
+  reviewCount?: number;
 };
 
 // NOTE: the ids stay the same as in the database (food-court / thrifting / others). Only the labels changed.

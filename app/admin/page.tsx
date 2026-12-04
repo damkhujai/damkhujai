@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, Trash2, X } from "lucide-react";
 import Brand from "@/components/Brand";
-import AuthBox, { useUser } from "@/components/AuthBox";
+import AccountMenu from "@/components/AccountMenu";
+import { useUser } from "@/components/AuthBox";
 import { CATEGORIES } from "@/lib/sellers";
 import { sb, supabaseReady, type Shop } from "@/lib/supabase";
 
@@ -63,17 +64,23 @@ export default function AdminPage() {
     <main className="site-shell">
       <header className="site-nav wrap">
         <Brand />
-        <Link className="nav-cta" href="/map">Maps <ArrowLeft size={14} /></Link>
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}><Link className="nav-cta" href="/map">Maps <ArrowLeft size={14} /></Link><AccountMenu /></div>
       </header>
       <section className="page-main wrap">
         <div className="page-heading"><div>
           <div className="section-kicker">ADMIN</div>
           <h1>Shop applications</h1>
-        </div>{user && <button className="auth-switch" onClick={() => sb().auth.signOut()}>Log out ({user.email})</button>}</div>
+        </div></div>
 
         {!supabaseReady() && <div className="inline-error">Supabase is not configured yet.</div>}
         {user === undefined && <div className="loading-state">Loading…</div>}
-        {user === null && <AuthBox allowSignup={false} title="Admin log in" />}
+        {user === null && (
+          <div className="detail-panel" style={{ maxWidth: 440 }}>
+            <h2>Admin log in</h2>
+            <p className="detail-muted">Admins use the same login as everyone else.</p>
+            <Link className="primary-cta" href="/login?next=/admin">Log in</Link>
+          </div>
+        )}
         {user && isAdmin === false && <div className="inline-error">This account is not an admin.</div>}
         {error && <div className="inline-error" role="alert">{error}</div>}
 

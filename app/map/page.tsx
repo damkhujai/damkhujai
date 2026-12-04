@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, Loader2, LocateFixed, MapPin, Navigation } from "lucide-react";
+import { ArrowLeft, ExternalLink, Loader2, LocateFixed, MapPin, Navigation, Star } from "lucide-react";
 import Brand from "@/components/Brand";
 import Bi from "@/components/Bi";
-import { ALL_SELLERS, CATEGORIES, directionsUrl, distanceM, formatDistance, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
-import { sb, supabaseReady, type Shop } from "@/lib/supabase";
+import AccountMenu from "@/components/AccountMenu";
+import ReviewModal from "@/components/ReviewModal";
+import { isReviewable, useSellers } from "@/lib/useSellers";
+import { CATEGORIES, directionsUrl, distanceM, formatDistance, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
 
 // The map library touches `window`, so it only loads in the browser.
 const SellerMap = dynamic(() => import("@/components/SellerMap"), {
@@ -31,20 +33,10 @@ export default function MapPage() {
   const [accuracy, setAccuracy] = useState<number | undefined>();
   const [status, setStatus] = useState<Locate>("idle");
   const [radius, setRadius] = useState<number>(Infinity);
-  const [approved, setApproved] = useState<Seller[]>([]);
+  const { sellers: allSellers, reload } = useSellers();
+  const [reviewing, setReviewing] = useState<Seller | null>(null);
 
-  // Shops approved by the admin (Supabase) are added to the hand-picked list.
-  useEffect(() => {
-    if (!supabaseReady()) return;
-    sb().from("shops").select("*").eq("status", "approved").then(({ data }) => {
-      setApproved(((data as Shop[]) || []).map((s) => ({
-        id: `u-${s.id}`, name: s.name, category: s.category, lat: s.lat, lng: s.lng,
-        area: s.area ?? undefined, address: s.address ?? undefined, description: s.description ?? undefined,
-        hours: s.hours ?? undefined, phone: s.phone ?? undefined, tags: s.tags?.length ? s.tags : undefined
-      })));
-    });
-  }, []);
-  const sellersIn = (c: CategoryId) => [...ALL_SELLERS, ...approved].filter((s) => s.category === c);
+  const sellersIn = (c: CategoryId) => allSellers.filter((s) => s.category === c);
 
   // Allow deep links such as /map?c=thrifting
   useEffect(() => {
@@ -79,7 +71,7 @@ export default function MapPage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const active = CATEGORIES.find((c) => c.id === category)!;
-  const inCategory = useMemo(() => sellersIn(category), [category, approved]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inCategory = useMemo(() => sellersIn(category), [category, allSellers]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Only this category's sellers, sorted by distance when we know where the visitor is.
   const visible = useMemo(() => {
@@ -102,7 +94,7 @@ export default function MapPage() {
     <main className="site-shell">
       <header className="site-nav wrap">
         <Brand />
-        <div style={{ display: "flex", gap: 10 }}><Link className="nav-cta" href="/seller"><Bi bn="দোকান যোগ করুন" en="Add your shop" /></Link><Link className="nav-cta" href="/"><Bi bn="হোম" en="Home" /> <ArrowLeft size={14} /></Link></div>
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}><Link className="nav-cta" href="/"><Bi bn="হোম" en="Home" /> <ArrowLeft size={14} /></Link><AccountMenu /></div>
       </header>
 
       <section className="page-main wrap">
@@ -150,7 +142,7 @@ export default function MapPage() {
         )}
 
         <div className="sm-layout">
-          <SellerMap sellers={mapSellers} color={active.color} userPos={userPos} accuracy={accuracy} selectedId={selectedId} onSelect={setSelectedId} />
+          <SellerMap sellers={mapSellers} color={active.color} userPos={userPos} accuracy={accuracy} selectedId={selectedId} onSelect={setSelectedId} onReview={(id) => { const x = allSellers.find((v) => v.id === id); if (x && isReviewable(x)) setReviewing(x); }} />
 
           <aside className="sm-list" aria-label={`${active.label} list`}>
             <div className="sm-list-head">
@@ -168,6 +160,7 @@ export default function MapPage() {
                 <div key={s.id} className={`sm-item${s.id === selectedId ? " active" : ""}`}>
                   <button type="button" className="sm-item-main" onClick={() => setSelectedId(s.id)}>
                     <strong>{s.name}</strong>
+                    {isReviewable(s) && <span className="sm-stars">{s.reviewCount && s.rating ? `★ ${s.rating.toFixed(1)} (${s.reviewCount})` : "☆ No ratings yet"}</span>}
                     <span>{[s.area, s.address].filter(Boolean).join(" · ") || "Location on map"}</span>
                     {s.hours && <span>🕒 {s.hours}</span>}
                     {s.tags?.length ? <span className="sm-tags">{s.tags.map((t) => <em key={t}>{t}</em>)}</span> : null}
@@ -177,6 +170,7 @@ export default function MapPage() {
                     <a href={directionsUrl(s)} target="_blank" rel="noreferrer" aria-label={`Directions to ${s.name}`}>
                       <Navigation size={12} /> <Bi bn="যান" en="Go" />
                     </a>
+                    {isReviewable(s) && <button type="button" className="sm-rate-btn" onClick={() => setReviewing(s)}><Star size={12} /> <Bi bn="রেটিং" en="Rate" /></button>}
                   </div>
                 </div>
               ))
@@ -188,6 +182,7 @@ export default function MapPage() {
           পিন বসানো হয়েছে DESHI MAP-এর দেওয়া স্থানাঙ্ক থেকে; দোকান ও সময় বদলাতে পারে, যাওয়ার আগে নিশ্চিত হয়ে নিন · Pins use coordinates entered by DESHI MAP. Vendors and hours can change, so confirm before you go. Map data © Mapbox © OpenStreetMap contributors.{" "}<a className="source-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">License <ExternalLink size={10} /></a>
         </p>
       </section>
+      <ReviewModal seller={reviewing} onClose={() => setReviewing(null)} onChanged={reload} />
     </main>
   );
 }
