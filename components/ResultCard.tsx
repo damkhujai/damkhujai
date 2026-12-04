@@ -4,8 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, CheckCircle2, ChevronDown, ChevronUp, ExternalLink, MapPin, Navigation, ShieldCheck, ThumbsDown, ThumbsUp } from "lucide-react";
 import type { SearchResult } from "@/lib/api";
-import QueryMap from "@/components/QueryMap";
-import { mapOpenUrl, mapQueryFor, priceLabel, safeUrl, score } from "@/lib/format";
+import { mapEmbedUrl, mapOpenUrl, mapQueryFor, priceLabel, safeUrl, score } from "@/lib/format";
 
 export default function ResultCard({ item, index }: { item: SearchResult; index: number }) {
   const [mapOpen, setMapOpen] = useState(false);
@@ -85,7 +84,7 @@ export default function ResultCard({ item, index }: { item: SearchResult; index:
 
       {mapOpen && (
         <div className="map-panel">
-          <QueryMap query={mapQuery} height={190} title={`Map for ${item.seller || item.name}`} />
+          <iframe title={`Map search for ${item.seller || item.name}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={mapEmbedUrl(mapQuery)} />
           <div className="map-meta">
             <span>{item.location || "Seller address not provided in source data"} · Exact distance unavailable until a verified address and your location are known.</span>
             <a href={mapOpenUrl(mapQuery)} target="_blank" rel="noreferrer">Open directions <Navigation size={12} /></a>

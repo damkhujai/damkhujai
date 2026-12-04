@@ -100,7 +100,7 @@ Sellers sign up at `/seller` and submit shops (status `pending`). The admin appr
 3. In Vercel → Project → Settings → Environment Variables add `NEXT_PUBLIC_MAPBOX_TOKEN` (Production, Preview and Development), then redeploy. Optional: `NEXT_PUBLIC_MAPBOX_STYLE`, for example `mapbox://styles/mapbox/light-v11`.
 4. Run `npm install` locally once (adds `mapbox-gl`).
 
-Sellers drop their shop pin on the Mapbox map at `/seller` (tap the map or drag the pin). The home page "Explore near you" filters use the Mapbox Search Box category search.
+Sellers drop their shop pin on the Mapbox map at `/seller` (tap the map or drag the pin). The home page "Explore near you" map (Restaurants, Offices, Hospitals and so on) uses the free Google Maps embed and needs no key.
 
 ## If the admin cannot approve shops
 

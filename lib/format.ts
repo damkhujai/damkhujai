@@ -20,6 +20,10 @@ export function mapQueryFor(item: SearchResult) {
   return [item.seller, item.location, "Bangladesh"].filter(Boolean).join(" ");
 }
 
+export function mapEmbedUrl(query: string) {
+  return `https://maps.google.com/maps?q=${encodeURIComponent(query || "Bangladesh")}&output=embed`;
+}
+
 export function mapOpenUrl(query: string) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query || "Bangladesh")}`;
 }
