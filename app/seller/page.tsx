@@ -7,7 +7,7 @@ import { ArrowLeft, Trash2 } from "lucide-react";
 import Brand from "@/components/Brand";
 import AccountMenu from "@/components/AccountMenu";
 import { useUser } from "@/components/AuthBox";
-import { CATEGORIES } from "@/lib/sellers";
+import { CATEGORIES, PRICE_LEVELS } from "@/lib/sellers";
 import { sb, supabaseReady, type Shop } from "@/lib/supabase";
 import type { LatLng } from "@/lib/sellers";
 
@@ -16,7 +16,7 @@ const LocationPicker = dynamic(() => import("@/components/LocationPicker"), {
   loading: () => <div className="picker-map sm-map-loading">Loading map…</div>
 });
 
-const empty = { name: "", category: "food-court", area: "", address: "", description: "", hours: "", phone: "", tags: "" };
+const empty = { name: "", category: "food-court", price: "", area: "", address: "", description: "", hours: "", phone: "", tags: "" };
 
 export default function SellerPage() {
   const user = useUser();
@@ -34,24 +34,23 @@ export default function SellerPage() {
     setMine((data as Shop[]) || []);
   }, [user]);
   useEffect(() => { if (user) load(); }, [user, load]);
-  const [owner, setOwner] = useState(false);
+  const [role, setRole] = useState<"owner" | "suggest">("owner");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
-    if (!owner) return setMsg("Please confirm that you are the owner of this store.");
     if (!pos || !Number.isFinite(pos.lat) || !Number.isFinite(pos.lng)) return setMsg("Pick your shop location on the map first.");
     if (pos.lat < 20.5 || pos.lat > 26.8 || pos.lng < 88.0 || pos.lng > 92.8) return setMsg("That pin is outside Bangladesh. Move it onto your shop.");
     setBusy(true); setMsg("");
     const t = (v: string) => v.trim() || null;
     const { error } = await sb().from("shops").insert({
-      owner_id: user.id, owner_email: user.email, name: f.name.trim(), category: f.category,
+      owner_id: user.id, owner_email: user.email, is_owner: role === "owner", price_level: f.price ? Number(f.price) : null, name: f.name.trim(), category: f.category,
       lat: Math.round(pos.lat * 1e6) / 1e6, lng: Math.round(pos.lng * 1e6) / 1e6, area: t(f.area), address: t(f.address), description: t(f.description),
       hours: t(f.hours), phone: t(f.phone), tags: f.tags.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 6)
     });
     setBusy(false);
     if (error) return setMsg(error.message.includes("check constraint") ? "Check the name, and make sure the pin is inside Bangladesh." : error.message);
-    setF(empty); setOwner(false); setPos(null); setPickerKey((k) => k + 1); setMsg("Submitted. Your shop will appear on the map after the admin approves it.");
+    setF(empty); setRole("owner"); setPos(null); setPickerKey((k) => k + 1); setMsg("Submitted. Your shop will appear on the map after the admin approves it.");
     load();
   }
 
@@ -68,9 +67,9 @@ export default function SellerPage() {
       </header>
       <section className="page-main wrap">
         <div className="page-heading"><div>
-          <div className="section-kicker">LIST A STORE</div>
+          <div className="section-kicker">LIST A STORE · OWNER DASHBOARD</div>
           <h1>Add your store to the map</h1>
-          <p>Store owners: submit your store here. It goes live once the admin approves it, and visitors can then rate and review it.</p>
+          <p>Owners and shop-suggesters: submit a store here. It goes live once the admin approves it, and visitors can then rate and review it.</p>
         </div></div>
 
         {!supabaseReady() && <div className="inline-error">Supabase is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.</div>}
@@ -87,10 +86,15 @@ export default function SellerPage() {
           <div className="detail-layout">
             <form className="detail-panel seller-form" onSubmit={submit}>
               <h2>New store</h2>
-              <label className="owner-check"><input type="checkbox" checked={owner} onChange={(e) => setOwner(e.target.checked)} /> <span><strong>I am the owner of this store</strong><br />আমি এই দোকানের মালিক</span></label>
+              <fieldset className="role-pick">
+                <legend>I am… · আমি…</legend>
+                <label className={role === "owner" ? "on" : ""}><input type="radio" name="role" checked={role === "owner"} onChange={() => setRole("owner")} /> <span><strong>I am the owner of this shop</strong><br />আমি এই দোকানের মালিক</span></label>
+                <label className={role === "suggest" ? "on" : ""}><input type="radio" name="role" checked={role === "suggest"} onChange={() => setRole("suggest")} /> <span><strong>I want to suggest a shop</strong><br />আমি একটি দোকানের নাম প্রস্তাব করছি</span></label>
+              </fieldset>
               <label>Store name *<input required minLength={2} maxLength={100} value={f.name} onChange={set("name")} /></label>
               <label>Category *<select value={f.category} onChange={set("category")}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
               <div className="seller-field"><span className="detail-muted">Store location * (tap the map to place the pin)</span><LocationPicker key={pickerKey} value={pos} onChange={setPos} /></div>
+              <label>Price range · দামের ধরন<select value={f.price} onChange={set("price")}><option value="">Not sure</option>{PRICE_LEVELS.map((p) => <option key={p.n} value={p.n}>{p.sign} {p.label} · {p.bn}</option>)}</select></label>
               <label>Area<input value={f.area} onChange={set("area")} placeholder="Banani" /></label>
               <label>Address<input value={f.address} onChange={set("address")} /></label>
               <label>Opening hours<input value={f.hours} onChange={set("hours")} placeholder="10am – 10pm" /></label>
@@ -102,7 +106,7 @@ export default function SellerPage() {
             </form>
 
             <div className="detail-panel">
-              <h2>My applications</h2>
+              <h2>My stores & applications</h2>
               {mine.length === 0 && <p className="detail-muted">Nothing submitted yet.</p>}
               {mine.map((s) => (
                 <div className="detail-row" key={s.id}>

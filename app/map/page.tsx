@@ -9,7 +9,7 @@ import Bi from "@/components/Bi";
 import AccountMenu from "@/components/AccountMenu";
 import ReviewModal from "@/components/ReviewModal";
 import { isReviewable, useSellers } from "@/lib/useSellers";
-import { CATEGORIES, directionsUrl, distanceM, formatDistance, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
+import { CATEGORIES, directionsUrl, priceSign, distanceM, formatDistance, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
 
 // The map library touches `window`, so it only loads in the browser.
 const SellerMap = dynamic(() => import("@/components/SellerMap"), {
@@ -18,6 +18,7 @@ const SellerMap = dynamic(() => import("@/components/SellerMap"), {
 });
 
 const RADII = [
+  { label: "500 m", m: 500 },
   { label: "1 km", m: 1000 },
   { label: "3 km", m: 3000 },
   { label: "5 km", m: 5000 },
@@ -163,6 +164,7 @@ export default function MapPage() {
                     {isReviewable(s) && <span className="sm-stars">{s.reviewCount && s.rating ? `★ ${s.rating.toFixed(1)} (${s.reviewCount})` : "☆ No ratings yet"}</span>}
                     <span>{[s.area, s.address].filter(Boolean).join(" · ") || "Location on map"}</span>
                     {s.hours && <span>🕒 {s.hours}</span>}
+                    {priceSign(s.priceLevel) && <span>💰 {priceSign(s.priceLevel)}</span>}
                     {s.tags?.length ? <span className="sm-tags">{s.tags.map((t) => <em key={t}>{t}</em>)}</span> : null}
                   </button>
                   <div className="sm-item-side">

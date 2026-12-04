@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "r
 import dynamic from "next/dynamic";
 import { ExternalLink, Loader2, LocateFixed } from "lucide-react";
 import Bi from "@/components/Bi";
-import { CATEGORIES, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
+import { CATEGORIES, distanceM, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
 import ReviewModal from "@/components/ReviewModal";
 import { isReviewable, useSellers } from "@/lib/useSellers";
 
@@ -29,10 +29,13 @@ const GOOGLE_FILTERS: { bn: string; en: string; query: string }[] = [
   { bn: "মসজিদ", en: "Mosques", query: "mosques" }
 ];
 
+const RADII = [{ l: "500 m", m: 500 }, { l: "1 km", m: 1000 }, { l: "3 km", m: 3000 }, { l: "5 km", m: 5000 }, { l: "All", m: Infinity }];
+
 type Locate = "idle" | "locating" | "found" | "denied" | "unsupported" | "error";
 
 export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: string) => void }) {
   const { sellers: allSellers, reload } = useSellers();
+  const [radius, setRadius] = useState<number>(Infinity);
   const [reviewing, setReviewing] = useState<Seller | null>(null);
 
   // Either one of our own categories (null = all of them) ...
@@ -66,7 +69,10 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
     locate();
   }, [locate]);
 
-  const shown: Seller[] = useMemo(() => (cat ? allSellers.filter((s) => s.category === cat) : allSellers), [allSellers, cat]);
+  const shown: Seller[] = useMemo(() => {
+    const byCat = cat ? allSellers.filter((s) => s.category === cat) : allSellers;
+    return userPos && Number.isFinite(radius) ? byCat.filter((s) => distanceM(userPos, s) <= radius) : byCat;
+  }, [allSellers, cat, userPos, radius]);
   const colorOf = useCallback((s: Seller) => CATEGORIES.find((c) => c.id === s.category)?.color ?? "#39ff9a", []);
 
   function pickOwn(id: CategoryId) {
@@ -172,6 +178,12 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
             <a className="hm-pill hm-link" href={openSrc} target="_blank" rel="noreferrer">
               <Bi bn="গুগল ম্যাপে খুলুন" en="Open in Google Maps" /> <ExternalLink size={12} />
             </a>
+          )}
+
+          {google === null && userPos && (
+            <span className="hm-pill hm-radius" role="group" aria-label="Distance filter">
+              {RADII.map((r) => <button key={r.l} type="button" className={radius === r.m ? "active" : ""} aria-pressed={radius === r.m} onClick={() => setRadius(r.m)}>{r.l}</button>)}
+            </span>
           )}
 
           {noLocation && (

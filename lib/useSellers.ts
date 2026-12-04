@@ -24,7 +24,7 @@ export function useSellers(): { sellers: Seller[]; reload: () => void } {
         id: `u-${s.id}`, name: s.name, category: s.category, lat: s.lat, lng: s.lng,
         area: s.area ?? undefined, address: s.address ?? undefined, description: s.description ?? undefined,
         hours: s.hours ?? undefined, phone: s.phone ?? undefined, tags: s.tags?.length ? s.tags : undefined,
-        rating: rate.get(s.id)?.avg, reviewCount: rate.get(s.id)?.n ?? 0
+        priceLevel: s.price_level ?? undefined, rating: rate.get(s.id)?.avg, reviewCount: rate.get(s.id)?.n ?? 0
       }))
     );
   }, []);

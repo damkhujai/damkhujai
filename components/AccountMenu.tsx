@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { LogIn, LogOut, ShieldCheck, Star, Store, User as UserIcon } from "lucide-react";
+import { Heart, LogIn, LogOut, ShieldCheck, Star, Store, User as UserIcon } from "lucide-react";
 import Bi from "@/components/Bi";
 import { useIsAdmin, useUser } from "@/components/AuthBox";
 import { sb } from "@/lib/supabase";
@@ -43,6 +43,7 @@ export default function AccountMenu() {
           <div className="acct-mail">{user.email}</div>
           <Link role="menuitem" href="/seller" onClick={() => setOpen(false)}><Store size={15} /> <Bi bn="দোকান যোগ করুন" en="List a store" /></Link>
           <Link role="menuitem" href="/map" onClick={() => setOpen(false)}><Star size={15} /> <Bi bn="রিভিউ ও রেটিং" en="Review & rate" /></Link>
+          <Link role="menuitem" href="/profile" onClick={() => setOpen(false)}><Heart size={15} /> <Bi bn="আমার প্রোফাইল" en="My profile" /></Link>
           {isAdmin && <Link role="menuitem" href="/admin" onClick={() => setOpen(false)}><ShieldCheck size={15} /> <Bi bn="অ্যাডমিন প্যানেল" en="Admin panel" /></Link>}
           <button type="button" role="menuitem" onClick={() => { setOpen(false); sb().auth.signOut(); }}><LogOut size={15} /> <Bi bn="লগআউট" en="Log out" /></button>
         </div>

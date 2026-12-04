@@ -135,12 +135,12 @@ a.nav-cta:hover,a.primary-cta:hover,.search-button:hover:not(:disabled),.search-
 .hm-google{filter:none}
 .hm-overlay{position:absolute;left:0;right:0;top:0;z-index:5;padding:14px 14px 40px;display:flex;flex-direction:column;gap:10px;pointer-events:none;background:linear-gradient(180deg,rgba(8,13,11,.82) 0%,rgba(8,13,11,.55) 60%,transparent 100%)}
 .hm-row{display:flex;gap:10px;pointer-events:auto}
-.hm-own{justify-content:center}
+.hm-own{justify-content:safe center;overflow-x:auto;scrollbar-width:none}.hm-own::-webkit-scrollbar{display:none}
 .hm-google-row{gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;justify-content:center}
 .hm-google-row::-webkit-scrollbar{display:none}
 
 /* large (own) filters */
-.hm-chip-lg{flex:1 1 0;max-width:260px;display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:16px;border:2px solid rgba(255,255,255,.14);background:rgba(16,25,20,.92);color:#e6efe8;font-size:17px;text-align:left;backdrop-filter:blur(6px);transition:transform .15s,border-color .15s,background .15s}
+.hm-chip-lg{flex:1 0 auto;min-width:150px;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:16px;border:2px solid rgba(255,255,255,.14);background:rgba(16,25,20,.92);color:#e6efe8;font-size:15px;text-align:left;backdrop-filter:blur(6px);transition:transform .15s,border-color .15s,background .15s}
 .hm-chip-lg i{width:16px;height:16px;border-radius:50%;background:var(--c);flex-shrink:0;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 28%,transparent)}
 .hm-chip-lg:hover{border-color:var(--c);transform:translateY(-1px)}
 .hm-chip-lg.active{background:color-mix(in srgb,var(--c) 22%,#101914);border-color:var(--c);color:#fff;box-shadow:0 8px 26px color-mix(in srgb,var(--c) 30%,transparent)}
@@ -180,7 +180,8 @@ a.nav-cta:hover,a.primary-cta:hover,.search-button:hover:not(:disabled),.search-
 .ss-results-head h3{font:700 26px var(--font-manrope),Manrope,sans-serif;margin:8px 0;overflow-wrap:anywhere}
 
 @media(max-width:800px){
-  .hm-chip-lg{padding:11px 12px;font-size:15px;gap:9px}
+  .hm-chip-lg{padding:10px 12px;font-size:14px;gap:9px;min-width:130px}
+  .hm-own{justify-content:flex-start}
   .hm-chip-lg i{width:12px;height:12px}
   .hm-google-row{justify-content:flex-start}
   .ss-bar{flex-direction:column;align-items:stretch}
@@ -217,3 +218,19 @@ a.nav-cta:hover,a.primary-cta:hover,.search-button:hover:not(:disabled),.search-
 .review{padding:12px 0;border-bottom:1px solid var(--line)}.review p{margin:6px 0 0;font-size:13px;line-height:1.5;color:#c9d6cd;overflow-wrap:anywhere}
 .owner-check{flex-direction:row!important;align-items:flex-start;gap:10px!important;padding:12px;border:1px solid var(--green);border-radius:10px;background:#102018;color:var(--text)!important;font-size:13px!important}
 .owner-check input{width:18px!important;height:18px;margin-top:2px;accent-color:var(--green);flex-shrink:0}
+
+/* ---- v2: shop card extras, owner/suggest, AI badge, distance chips ---- */
+.aspect-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#c9d6cd}
+.aspect-avg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}.aspect-avg b{color:#ffd24b}
+.modal-tools{display:flex;gap:8px;flex-wrap:wrap}
+.chip-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:none;color:#b9c8bd;border-radius:20px;padding:7px 12px;font-size:12px;font-weight:700}
+.chip-btn:hover,.chip-btn.on{border-color:#ff7ab6;color:#ff7ab6}
+.role-pick{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.role-pick legend{font-size:11px;color:var(--muted);margin-bottom:6px;padding:0}
+.role-pick label{flex-direction:row!important;align-items:flex-start;gap:10px!important;padding:12px;border:1px solid var(--line);border-radius:10px;background:#0c1310;color:var(--text)!important;font-size:13px!important}
+.role-pick label.on{border-color:var(--green);background:#102018}
+.role-pick input{width:18px!important;height:18px;margin-top:2px;accent-color:var(--green);flex-shrink:0}
+.ai-badge{border:1px dashed #6d7f73;color:#a7b5aa;border-radius:20px;padding:2px 9px;font-size:11px;white-space:nowrap}
+.hm-radius{padding:4px;gap:2px}
+.hm-radius button{border:0;background:none;color:#b9c8bd;border-radius:14px;padding:4px 9px;font-size:12px;font-weight:700}
+.hm-radius button.active{background:var(--green);color:#07120b}

@@ -7,7 +7,7 @@ import Brand from "@/components/Brand";
 import AccountMenu from "@/components/AccountMenu";
 import { useUser } from "@/components/AuthBox";
 import { CATEGORIES } from "@/lib/sellers";
-import { sb, supabaseReady, type Shop } from "@/lib/supabase";
+import { sb, supabaseReady, type Report, type Review, type Shop } from "@/lib/supabase";
 
 export default function AdminPage() {
   const user = useUser();
@@ -17,11 +17,20 @@ export default function AdminPage() {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [section, setSection] = useState<"shops" | "reviews" | "reports">("shops");
+  const [reviews, setReviews] = useState<(Review & { shops: { name: string } | null })[]>([]);
+  const [reports, setReports] = useState<(Report & { shops: { name: string } | null })[]>([]);
 
   const load = useCallback(async () => {
     const { data, error } = await sb().from("shops").select("*").order("created_at", { ascending: false });
     if (error) setError(`Couldn't load shops: ${error.message}`);
     setShops((data as Shop[]) || []);
+    const [rv, rp] = await Promise.all([
+      sb().from("reviews").select("*, shops(name)").order("created_at", { ascending: false }).limit(100),
+      sb().from("reports").select("*, shops(name)").order("created_at", { ascending: false }).limit(100)
+    ]);
+    setReviews((rv.data as unknown as typeof reviews) || []);
+    setReports((rp.data as unknown as typeof reports) || []);
   }, []);
 
   useEffect(() => {
@@ -57,6 +66,18 @@ export default function AdminPage() {
     load();
   }
 
+  async function removeReview(id: string) {
+    if (!confirm("Delete this review?")) return;
+    const { error } = await sb().from("reviews").delete().eq("id", id);
+    if (error) setError(`Could not delete: ${error.message}`);
+    load();
+  }
+  async function setReport(id: string, status: Report["status"]) {
+    const { error } = await sb().from("reports").update({ status }).eq("id", id);
+    if (error) setError(`Could not update: ${error.message}`);
+    load();
+  }
+
   const list = shops.filter((s) => s.status === tab);
   const count = (st: Shop["status"]) => shops.filter((s) => s.status === st).length;
 
@@ -86,6 +107,38 @@ export default function AdminPage() {
 
         {user && isAdmin && (
           <>
+            <div className="sm-tabs">
+              {([["shops", `Shops (${count("pending")} pending)`], ["reviews", `Reviews (${reviews.length})`], ["reports", `Reports (${reports.filter((r) => r.status === "open").length} open)`]] as const).map(([k, label]) => (
+                <button key={k} className={section === k ? "active" : ""} style={{ "--c": "var(--green)" } as React.CSSProperties} onClick={() => setSection(k)}>{label}</button>
+              ))}
+            </div>
+
+            {section === "reviews" && (
+              <div className="detail-panel">
+                {reviews.length === 0 && <p className="detail-muted">No reviews yet.</p>}
+                {reviews.map((r) => (
+                  <div className="detail-row" key={r.id}>
+                    <div><strong>{r.shops?.name ?? "Store"}</strong> · ★ {r.rating}<br /><span>{r.user_email}{r.comment ? ` — ${r.comment}` : ""}</span></div>
+                    <button className="icon-btn" aria-label="Delete review" onClick={() => removeReview(r.id)}><Trash2 size={14} /></button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {section === "reports" && (
+              <div className="detail-panel">
+                {reports.length === 0 && <p className="detail-muted">No reports.</p>}
+                {reports.map((r) => (
+                  <div className="detail-row" key={r.id}>
+                    <div><strong>{r.shops?.name ?? "Store"}</strong> · {r.reason}<br /><span>{r.reporter_email}{r.details ? ` — ${r.details}` : ""}</span></div>
+                    <div><b className={`pill ${r.status === "open" ? "pending" : "approved"}`}>{r.status}</b>{" "}
+                      <button className="detail-link" onClick={() => setReport(r.id, r.status === "open" ? "resolved" : "open")}>{r.status === "open" ? "Resolve" : "Reopen"}</button></div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {section === "shops" && (<>
             <div className="sort-row">
               {(["pending", "approved", "rejected"] as const).map((st) => (
                 <button key={st} className={tab === st ? "active" : ""} onClick={() => setTab(st)}>{st} ({count(st)})</button>
@@ -99,7 +152,7 @@ export default function AdminPage() {
                   <p className="result-description">{CATEGORIES.find((c) => c.id === s.category)?.label} · {[s.area, s.address].filter(Boolean).join(", ")}</p>
                   {s.description && <p className="explanation">{s.description}</p>}
                   <p className="detail-muted">
-                    {s.hours && <>🕒 {s.hours} · </>}{s.phone && <>📞 {s.phone} · </>}Owner: {s.owner_email}<br />
+                    {s.hours && <>🕒 {s.hours} · </>}{s.phone && <>📞 {s.phone} · </>}{s.is_owner ? "Owner" : "Suggested by"}: {s.owner_email}<br />
                     <a className="source-link" href={`https://www.google.com/maps?q=${s.lat},${s.lng}`} target="_blank" rel="noreferrer">View pin ({s.lat}, {s.lng})</a>
                   </p>
                   <input className="note-input" placeholder="Note to seller (optional)" value={notes[s.id] ?? s.admin_note ?? ""} onChange={(e) => setNotes({ ...notes, [s.id]: e.target.value })} />
@@ -111,6 +164,7 @@ export default function AdminPage() {
                 </div>
               ))}
             </div>
+            </>)}
           </>
         )}
       </section>

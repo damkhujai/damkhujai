@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { directionsUrl, distanceM, formatDistance, type LatLng, type Seller } from "@/lib/sellers";
+import { directionsUrl, distanceM, formatDistance, priceSign, type LatLng, type Seller } from "@/lib/sellers";
 import { DHAKA, EMPTY_FC, MAPBOX_STYLE, MAPBOX_TOKEN, accuracyCircle, mapboxEnabled } from "@/lib/mapbox";
 
 type Props = {
@@ -63,6 +63,7 @@ function popupContent(s: Seller, userPos: LatLng | null, onReview?: () => void):
   }
   line([s.area, s.address].filter(Boolean).join(" · "));
   line(s.description);
+  line(priceSign(s.priceLevel) ? `দাম · Price: ${priceSign(s.priceLevel)}` : undefined);
   line(s.hours ? `সময় · Hours: ${s.hours}` : undefined);
   line(s.phone ? `ফোন · Phone: ${s.phone}` : undefined);
   if (userPos) line(`আপনার থেকে ${formatDistance(distanceM(userPos, s))} · from you`);

@@ -17,6 +17,7 @@ export default function ResultCard({ item, index }: { item: SearchResult; index:
     <article className={`result-card ${index === 0 ? "best" : ""}`}>
       <div className="result-topline">
         <span className="rank">#{String(index + 1).padStart(2, "0")}</span>
+        <span className="ai-badge"><Bi bn="এআই-খোঁজা · যাচাই হয়নি" en="AI-found · unverified" sep=" · " /></span>
         <span className="seller">{item.seller || item.location || "পাবলিক লিস্টিং · Public listing"}</span>
         {item.evidence_confidence !== undefined && (
           <span className="confidence"><ShieldCheck size={13} />{score(item.evidence_confidence)}% <Bi bn="প্রমাণ" en="evidence" sep=" " /></span>
