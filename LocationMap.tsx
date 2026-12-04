@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { ExternalLink, LocateFixed, MapPin } from "lucide-react";
 
 type Coords = { lat: number; lng: number };
@@ -43,12 +43,6 @@ export default function LocationMap({ onLocationFound }: { onLocationFound?: (te
     );
   }, [onLocationFound]);
 
-  // Ask for the location as soon as the landing page opens; the browser shows its own permission prompt.
-  useEffect(() => {
-    locate();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const here = `${coords.lat.toFixed(6)},${coords.lng.toFixed(6)}`;
   const term = FILTERS[filter].query;
   const q = term ? `${term} near ${here}` : here;
@@ -65,7 +59,7 @@ export default function LocationMap({ onLocationFound }: { onLocationFound?: (te
           ? "Location access is blocked, so the map is centred on Dhaka. Allow location for this site in your browser settings, then press “Use my location”."
           : status === "unsupported"
             ? "Your browser does not support location access. Showing Dhaka."
-            : "Showing Dhaka until you share your location.";
+            : "Showing Dhaka. Press “Use my location” to centre the map on you.";
 
   return (
     <section className="location-map" aria-label="Map of places near you">

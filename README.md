@@ -30,7 +30,7 @@ Set these in Vercel Project Settings → Environment Variables (and in `.env.loc
 
 - `TAVILY_API_KEY`: Tavily Search API key
 - `GEMINI_API_KEY`: Google Gemini API key
-- `GEMINI_MODEL`: model ID available to your Gemini API key; defaults to `gemini-4-hydrogen`
+- `GEMINI_MODEL`: model ID available to your Gemini API key; defaults to `gemini-flash-latest` (falls back to `gemini-2.5-flash` and `gemini-2.0-flash`)
 
 These are server-only variables. Never expose them through `NEXT_PUBLIC_*` variables or commit them to Git.
 
