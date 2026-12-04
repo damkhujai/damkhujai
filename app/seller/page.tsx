@@ -18,11 +18,17 @@ export default function SellerPage() {
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
+  const [isAdmin, setIsAdmin] = useState(false);
   const load = useCallback(async () => {
-    const { data } = await sb().from("shops").select("*").order("created_at", { ascending: false });
+    if (!user) return;
+    const { data } = await sb().from("shops").select("*").eq("owner_id", user.id).order("created_at", { ascending: false });
     setMine((data as Shop[]) || []);
-  }, []);
-  useEffect(() => { if (user) load(); }, [user, load]);
+  }, [user]);
+  useEffect(() => {
+    if (!user) return setIsAdmin(false);
+    load();
+    sb().from("admins").select("email").then(({ data }) => setIsAdmin(Boolean(data && data.length)));
+  }, [user, load]);
 
   function here() {
     navigator.geolocation?.getCurrentPosition(
@@ -64,7 +70,7 @@ export default function SellerPage() {
           <div className="section-kicker">SELLER PORTAL</div>
           <h1>Add your shop to the map</h1>
           <p>Log in, submit your shop, and it goes live once the admin approves it.</p>
-        </div>{user && <button className="auth-switch" onClick={() => sb().auth.signOut()}>Log out ({user.email})</button>}</div>
+        </div>{isAdmin && <Link className="nav-cta" href="/admin">Open admin panel</Link>}{user && <button className="auth-switch" onClick={() => sb().auth.signOut()}>Log out ({user.email})</button>}</div>
 
         {!supabaseReady() && <div className="inline-error">Supabase is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.</div>}
         {user === undefined && <div className="loading-state">Loading…</div>}

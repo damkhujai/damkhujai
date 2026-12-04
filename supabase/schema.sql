@@ -32,3 +32,10 @@ create policy "owner reads own" on public.shops for select using (owner_id = aut
 create policy "owner submits pending" on public.shops for insert with check (owner_id = auth.uid() and status = 'pending');
 create policy "owner deletes own" on public.shops for delete using (owner_id = auth.uid());
 create policy "admin full access" on public.shops for all using (public.is_admin()) with check (public.is_admin());
+
+-- Table access for the API roles (RLS above still decides which rows are visible).
+grant usage on schema public to anon, authenticated;
+grant select on public.shops to anon;
+grant select, insert, update, delete on public.shops to authenticated;
+grant select on public.admins to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
