@@ -6,7 +6,7 @@ import { ExternalLink, Loader2, LocateFixed } from "lucide-react";
 import Bi from "@/components/Bi";
 import { CATEGORIES, distanceM, type LatLng, type Seller } from "@/lib/sellers";
 import SubFilter from "@/components/SubFilter";
-import { subtypeById } from "@/lib/subtypes";
+import { SUBTYPES, subtypeById } from "@/lib/subtypes";
 import ReviewModal from "@/components/ReviewModal";
 import NavPanel from "@/components/NavPanel";
 import { GeoError, geoMessage, getPosition, onPermissionChange, type GeoFail } from "@/lib/geo";
@@ -49,6 +49,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
   // ... or one of the Google filters. Only one of the two is active at a time.
   const [google, setGoogle] = useState<number | null>(null);
   const [subType, setSubType] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false); // phones: filters sit behind one button
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [userPos, setUserPos] = useState<LatLng | null>(null);
@@ -179,7 +180,11 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
         )}
 
         {/* ---- filters floating over the map ---- */}
-        <div className="hm-overlay">
+        <div className={`hm-overlay${dest ? " navigating" : ""}`}>
+          <button type="button" className={`hm-filter-toggle${filtersOpen ? " on" : ""}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}>
+            <span className="bn" lang="bn">ফিল্টার{subType ? ` · ${SUBTYPES.find((x) => x.id === subType)?.bn ?? ""}` : google !== null ? ` · ${GOOGLE_FILTERS[google].bn}` : ""} {filtersOpen ? "▴" : "▾"}</span>
+          </button>
+          <div className={`hm-filters${filtersOpen ? " open" : ""}`}>
           <SubFilter value={subType} onChange={(id) => { setGoogle(null); setSelectedId(null); setSubType(id); }} className="hm-sub" />
 
           <div className="hm-row hm-google-row" role="group" aria-label="Google Maps filter">
@@ -194,6 +199,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
                 <span className="bn" lang="bn">{f.bn}</span>
               </button>
             ))}
+          </div>
           </div>
         </div>
 

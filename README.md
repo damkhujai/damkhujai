@@ -1,10 +1,10 @@
-# DESHI MAP — Bhai, Ashepashe kothao ache naki?
+# DESHI MAP — ভাই, আশেপাশে কোথাও আছে নাকি?
 
 Hybrid (বাংলা + English) map site for Bangladesh.
 
 ## Landing page layout
 
-1. **Logo, name & tagline** — DESHI MAP / Bhai, Ashepashe kothao ache naki?  (top-right: *Login* — placeholder only, shows "coming soon").
+1. **Logo, name & tagline** — DESHI MAP / ভাই, আশেপাশে কোথাও আছে নাকি?  (top-right: *Login* — placeholder only, shows "coming soon").
 2. **Map** with two filter rows floating over it:
    - **Row 1 (large)** — our own street-shop map on **Mapbox**: স্ট্রিট ফুড (Street Food), থ্রিফটিং শপ (Thrifting Shops), অন্যান্য (Others). Tap one to filter pins, tap again to see all.
    - **Row 2 (small)** — traditional places on the free **Google Maps** embed: Restaurants, Hotels, Hospitals, Pharmacy, Cafes, Grocery, Mobile shops, ATM & Bank, Mosques. Tap again to return to the Mapbox map.

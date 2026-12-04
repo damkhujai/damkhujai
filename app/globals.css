@@ -364,3 +364,22 @@ a.nav-cta:hover,a.primary-cta:hover,.search-button:hover:not(:disabled),.search-
 .admin-edit label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .admin-edit input,.admin-edit select,.admin-edit textarea{background:#0b140f;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font:inherit;font-size:13px}
 .admin-latlng{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* Phones: filters collapse behind one button so the map keeps its space. Desktop shows them all. */
+.hm-filter-toggle{display:none;align-self:flex-start;pointer-events:auto;border:1px solid var(--neon-edge);background:rgba(11,20,15,.92);color:var(--neon-soft);border-radius:16px;padding:5px 12px;font-size:12px;font-weight:800;backdrop-filter:blur(6px)}
+.hm-filter-toggle.on{border-color:var(--neon)}
+.hm-filters{display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.hm-filters>*{pointer-events:auto}
+@media(max-width:700px){
+  .hm-filter-toggle{display:inline-flex}
+  .hm-filters{display:none;max-height:38vh;overflow-y:auto;border-radius:12px;background:rgba(8,13,11,.88);padding:6px}
+  .hm-filters.open{display:flex;pointer-events:auto}
+  .hm-overlay{background:none;padding:8px 8px 0}
+  .hm-overlay.navigating{display:none}
+  .sub-row.open{max-height:none;overflow:visible}
+}
+
+/* Directions panel: only the steps scroll, "শুরু করুন" always stays in view */
+.nav-panel .nav-steps{max-height:110px;overflow-y:auto;flex-shrink:0}
+.nav-panel .card-actions{position:sticky;bottom:-12px;margin:0 -14px -12px;padding:8px 14px 12px;background:rgba(16,25,20,.98);border-top:1px solid var(--line);z-index:2}
+@media(max-width:700px){.nav-panel{max-height:62%}.nav-panel .nav-steps{max-height:80px}}
