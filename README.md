@@ -57,7 +57,7 @@ The response includes `results` with `name`, `price`, `currency`, `seller`, `loc
 
 ## Seller maps (`/map`)
 
-Three separate maps (Food Courts, Street Thrifting, Others & Street Vendors) powered by Leaflet + OpenStreetMap (no API key needed). Choosing a category shows **only** that category's pins and list. "Use my location" shows the visitor on the map, sorts the list nearest-first and enables a 1 / 3 / 5 km filter.
+Three separate maps (Food Courts, Street Thrifting, Others & Street Vendors). They use the real **Google Maps** map when `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is set (see below), and fall back to Leaflet + OpenStreetMap when it isn't. Choosing a category shows **only** that category's pins and list. "Use my location" shows the visitor on the map, sorts the list nearest-first and enables a 1 / 3 / 5 km filter.
 
 ### Adding sellers
 
@@ -92,3 +92,16 @@ Edit `data/sellers.json` (in GitHub: open the file → pencil icon → commit). 
 4. Admin: open `/seller`, sign up as `mail.sranik@gmail.com` with your chosen password and confirm the email. Then use `/admin`. Admins are the emails in the `admins` table.
 
 Sellers sign up at `/seller` and submit shops (status `pending`). The admin approves or rejects them at `/admin`; approved shops show on `/map`. Security is enforced by Row Level Security in the database, not by the pages.
+
+## Google Maps setup
+
+1. Google Cloud Console → create/select a project → enable billing (Google gives a monthly free credit).
+2. APIs & Services → Library → enable **Maps JavaScript API**.
+3. Credentials → Create API key → restrict it to **HTTP referrers** (your Vercel domain and `localhost:3000`) and to the Maps JavaScript API.
+4. In Vercel add `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` (optional: `NEXT_PUBLIC_GOOGLE_MAP_ID` if you create a Map ID), then redeploy. Run `npm install` locally once (adds `@types/google.maps`).
+
+Sellers now drop their shop pin on the Google map at `/seller` (tap the map or drag the pin). The map and the seller form ask for the current location automatically.
+
+## If the admin cannot approve shops
+
+Run `supabase/fix-admin-approval.sql` once in the Supabase SQL Editor. The admin page also shows the real database error if an approval fails.

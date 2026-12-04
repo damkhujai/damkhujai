@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ExternalLink, LocateFixed, MapPin } from "lucide-react";
 
 type Coords = { lat: number; lng: number };
@@ -42,6 +42,11 @@ export default function LocationMap({ onLocationFound }: { onLocationFound?: (te
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
     );
   }, [onLocationFound]);
+
+  // Always try the visitor's current location as soon as the map appears.
+  useEffect(() => {
+    locate();
+  }, [locate]);
 
   const here = `${coords.lat.toFixed(6)},${coords.lng.toFixed(6)}`;
   const term = FILTERS[filter].query;

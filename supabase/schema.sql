@@ -39,3 +39,21 @@ grant select on public.shops to anon;
 grant select, insert, update, delete on public.shops to authenticated;
 grant select on public.admins to authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
+-- Admin-only approve/reject that bypasses row-level-security edge cases but still checks is_admin().
+create or replace function public.admin_set_shop_status(p_id uuid, p_status text, p_note text default null)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Only an admin can change a shop status';
+  end if;
+  if p_status not in ('pending','approved','rejected') then
+    raise exception 'Invalid status %', p_status;
+  end if;
+  update public.shops set status = p_status, admin_note = p_note where id = p_id;
+  if not found then
+    raise exception 'Shop not found';
+  end if;
+end $$;
+revoke all on function public.admin_set_shop_status(uuid, text, text) from public, anon;
+grant execute on function public.admin_set_shop_status(uuid, text, text) to authenticated;

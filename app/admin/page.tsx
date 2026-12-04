@@ -14,15 +14,19 @@ export default function AdminPage() {
   const [shops, setShops] = useState<Shop[]>([]);
   const [tab, setTab] = useState<Shop["status"]>("pending");
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data } = await sb().from("shops").select("*").order("created_at", { ascending: false });
+    const { data, error } = await sb().from("shops").select("*").order("created_at", { ascending: false });
+    if (error) setError(`Couldn't load shops: ${error.message}`);
     setShops((data as Shop[]) || []);
   }, []);
 
   useEffect(() => {
     if (!user) return setIsAdmin(null);
-    sb().from("admins").select("email").then(({ data }) => {
+    sb().from("admins").select("email").then(({ data, error }) => {
+      if (error) setError(`Admin check failed: ${error.message}. Run supabase/fix-admin-approval.sql in the Supabase SQL Editor.`);
       const ok = Boolean(data && data.length);
       setIsAdmin(ok);
       if (ok) load();
@@ -30,11 +34,26 @@ export default function AdminPage() {
   }, [user, load]);
 
   async function decide(id: string, status: Shop["status"]) {
-    await sb().from("shops").update({ status, admin_note: notes[id]?.trim() || null }).eq("id", id);
-    load();
+    setError(""); setBusyId(id);
+    const note = notes[id]?.trim() || null;
+    // 1) Normal update. `.select()` tells us whether a row was really changed (RLS blocks silently otherwise).
+    const first = await sb().from("shops").update({ status, admin_note: note }).eq("id", id).select("id");
+    let failure = first.error?.message || (first.data && first.data.length === 0 ? "The database refused the change (no row updated)." : "");
+    // 2) Fallback: the admin-only database function from supabase/fix-admin-approval.sql.
+    if (failure) {
+      const rpc = await sb().rpc("admin_set_shop_status", { p_id: id, p_status: status, p_note: note });
+      if (!rpc.error) failure = "";
+      else failure = `${failure} (${rpc.error.message}). Run supabase/fix-admin-approval.sql in the Supabase SQL Editor, then try again.`;
+    }
+    setBusyId(null);
+    if (failure) setError(`Could not ${status === "approved" ? "approve" : status === "rejected" ? "reject" : "update"} this shop: ${failure}`);
+    await load();
   }
   async function remove(id: string) {
-    if (confirm("Delete this shop permanently?")) { await sb().from("shops").delete().eq("id", id); load(); }
+    if (!confirm("Delete this shop permanently?")) return;
+    const { error } = await sb().from("shops").delete().eq("id", id);
+    if (error) setError(`Could not delete: ${error.message}`);
+    load();
   }
 
   const list = shops.filter((s) => s.status === tab);
@@ -56,6 +75,7 @@ export default function AdminPage() {
         {user === undefined && <div className="loading-state">Loading…</div>}
         {user === null && <AuthBox allowSignup={false} title="Admin log in" />}
         {user && isAdmin === false && <div className="inline-error">This account is not an admin.</div>}
+        {error && <div className="inline-error" role="alert">{error}</div>}
 
         {user && isAdmin && (
           <>
@@ -77,8 +97,8 @@ export default function AdminPage() {
                   </p>
                   <input className="note-input" placeholder="Note to seller (optional)" value={notes[s.id] ?? s.admin_note ?? ""} onChange={(e) => setNotes({ ...notes, [s.id]: e.target.value })} />
                   <div className="card-actions">
-                    {s.status !== "approved" && <button className="primary-cta" onClick={() => decide(s.id, "approved")}><Check size={14} /> Approve</button>}
-                    {s.status !== "rejected" && <button className="detail-link" onClick={() => decide(s.id, "rejected")}><X size={14} /> Reject</button>}
+                    {s.status !== "approved" && <button className="primary-cta" disabled={busyId === s.id} onClick={() => decide(s.id, "approved")}><Check size={14} /> {busyId === s.id ? "Saving…" : "Approve"}</button>}
+                    {s.status !== "rejected" && <button className="detail-link" disabled={busyId === s.id} onClick={() => decide(s.id, "rejected")}><X size={14} /> Reject</button>}
                     <button className="icon-btn" aria-label="Delete" onClick={() => remove(s.id)}><Trash2 size={14} /></button>
                   </div>
                 </div>

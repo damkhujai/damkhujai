@@ -2,17 +2,26 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, LocateFixed, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import Brand from "@/components/Brand";
 import AuthBox, { useUser } from "@/components/AuthBox";
 import { CATEGORIES } from "@/lib/sellers";
 import { sb, supabaseReady, type Shop } from "@/lib/supabase";
+import type { LatLng } from "@/lib/sellers";
 
-const empty = { name: "", category: "food-court", lat: "", lng: "", area: "", address: "", description: "", hours: "", phone: "", tags: "" };
+const LocationPicker = dynamic(() => import("@/components/LocationPicker"), {
+  ssr: false,
+  loading: () => <div className="picker-map sm-map-loading">Loading map…</div>
+});
+
+const empty = { name: "", category: "food-court", area: "", address: "", description: "", hours: "", phone: "", tags: "" };
 
 export default function SellerPage() {
   const user = useUser();
   const [f, setF] = useState(empty);
+  const [pos, setPos] = useState<LatLng | null>(null);
+  const [pickerKey, setPickerKey] = useState(0);
   const [mine, setMine] = useState<Shop[]>([]);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,27 +39,21 @@ export default function SellerPage() {
     sb().from("admins").select("email").then(({ data }) => setIsAdmin(Boolean(data && data.length)));
   }, [user, load]);
 
-  function here() {
-    navigator.geolocation?.getCurrentPosition(
-      ({ coords }) => setF((p) => ({ ...p, lat: coords.latitude.toFixed(6), lng: coords.longitude.toFixed(6) })),
-      () => setMsg("Couldn't get your location. Enter the coordinates manually."),
-      { enableHighAccuracy: true, timeout: 12000 }
-    );
-  }
-
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
+    if (!pos || !Number.isFinite(pos.lat) || !Number.isFinite(pos.lng)) return setMsg("Pick your shop location on the map first.");
+    if (pos.lat < 20.5 || pos.lat > 26.8 || pos.lng < 88.0 || pos.lng > 92.8) return setMsg("That pin is outside Bangladesh. Move it onto your shop.");
     setBusy(true); setMsg("");
     const t = (v: string) => v.trim() || null;
     const { error } = await sb().from("shops").insert({
       owner_id: user.id, owner_email: user.email, name: f.name.trim(), category: f.category,
-      lat: Number(f.lat), lng: Number(f.lng), area: t(f.area), address: t(f.address), description: t(f.description),
+      lat: Math.round(pos.lat * 1e6) / 1e6, lng: Math.round(pos.lng * 1e6) / 1e6, area: t(f.area), address: t(f.address), description: t(f.description),
       hours: t(f.hours), phone: t(f.phone), tags: f.tags.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 6)
     });
     setBusy(false);
     if (error) return setMsg(error.message.includes("check constraint") ? "Check the name, and make sure the pin is inside Bangladesh." : error.message);
-    setF(empty); setMsg("Submitted. Your shop will appear on the map after the admin approves it.");
+    setF(empty); setPos(null); setPickerKey((k) => k + 1); setMsg("Submitted. Your shop will appear on the map after the admin approves it.");
     load();
   }
 
@@ -82,12 +85,7 @@ export default function SellerPage() {
               <h2>New shop</h2>
               <label>Shop name *<input required minLength={2} maxLength={100} value={f.name} onChange={set("name")} /></label>
               <label>Category *<select value={f.category} onChange={set("category")}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
-              <div className="row2">
-                <label>Latitude *<input required inputMode="decimal" value={f.lat} onChange={set("lat")} placeholder="23.7808" /></label>
-                <label>Longitude *<input required inputMode="decimal" value={f.lng} onChange={set("lng")} placeholder="90.4167" /></label>
-              </div>
-              <button type="button" className="sm-locate" onClick={here}><LocateFixed size={14} /> Use my current location</button>
-              <p className="detail-muted">Tip: in Google Maps, right-click your shop and click the coordinates to copy them.</p>
+              <div className="seller-field"><span className="detail-muted">Shop location * (tap the map to place the pin)</span><LocationPicker key={pickerKey} value={pos} onChange={setPos} /></div>
               <label>Area<input value={f.area} onChange={set("area")} placeholder="Banani" /></label>
               <label>Address<input value={f.address} onChange={set("address")} /></label>
               <label>Opening hours<input value={f.hours} onChange={set("hours")} placeholder="10am – 10pm" /></label>

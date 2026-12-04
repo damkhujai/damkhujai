@@ -113,3 +113,10 @@ a.nav-cta:hover,a.primary-cta:hover,.search-button:hover:not(:disabled),.search-
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.note-input{margin-top:12px}
 .pill{font-size:10px;padding:4px 9px;border-radius:20px;text-transform:capitalize;border:1px solid var(--line)}.pill.pending{color:var(--warning);border-color:var(--warning)}.pill.approved{color:var(--green);border-color:var(--green)}.pill.rejected{color:#ef8a7a;border-color:#ef8a7a}
 .icon-btn{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:7px;display:inline-grid;place-items:center}.icon-btn:hover{color:#ef8a7a;border-color:#ef8a7a}
+
+/* ---- Location picker (seller form) ---- */
+.picker{display:flex;flex-direction:column;gap:10px}
+.picker-map{height:340px;border-radius:12px;border:1px solid var(--line);overflow:hidden;background:#101914}
+.picker-fallback{display:flex;flex-direction:column;gap:10px}
+.picker p{margin:0}
+.sm-pin-wrap{background:none;border:0}
