@@ -1,0 +1,183 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import dynamic from "next/dynamic";
+import { ExternalLink, Loader2, LocateFixed } from "lucide-react";
+import Bi from "@/components/Bi";
+import { CATEGORIES, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
+import { useSellers } from "@/lib/useSellers";
+
+// Mapbox touches `window`, so it only loads in the browser.
+const SellerMap = dynamic(() => import("@/components/SellerMap"), {
+  ssr: false,
+  loading: () => <div className="sm-map-loading hm-fill">ম্যাপ লোড হচ্ছে… · Loading map…</div>
+});
+
+const DHAKA: LatLng = { lat: 23.8103, lng: 90.4125 };
+
+// Row 2: traditional places, served by the free Google Maps embed.
+const GOOGLE_FILTERS: { bn: string; en: string; query: string }[] = [
+  { bn: "রেস্টুরেন্ট", en: "Restaurants", query: "restaurants" },
+  { bn: "হোটেল", en: "Hotels", query: "hotels" },
+  { bn: "হাসপাতাল", en: "Hospitals", query: "hospitals" },
+  { bn: "ফার্মেসি", en: "Pharmacy", query: "pharmacy" },
+  { bn: "ক্যাফে", en: "Cafes", query: "cafes" },
+  { bn: "মুদি দোকান", en: "Grocery", query: "grocery stores" },
+  { bn: "মোবাইল শপ", en: "Mobile shops", query: "mobile phone shops" },
+  { bn: "এটিএম / ব্যাংক", en: "ATM & Bank", query: "atm bank" },
+  { bn: "মসজিদ", en: "Mosques", query: "mosques" }
+];
+
+type Locate = "idle" | "locating" | "found" | "denied" | "unsupported" | "error";
+
+export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: string) => void }) {
+  const allSellers = useSellers();
+
+  // Either one of our own categories (null = all of them) ...
+  const [cat, setCat] = useState<CategoryId | null>(null);
+  // ... or one of the Google filters. Only one of the two is active at a time.
+  const [google, setGoogle] = useState<number | null>(null);
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [userPos, setUserPos] = useState<LatLng | null>(null);
+  const [accuracy, setAccuracy] = useState<number | undefined>();
+  const [status, setStatus] = useState<Locate>("idle");
+
+  const locate = useCallback(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return setStatus("unsupported");
+    setStatus("locating");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setUserPos({ lat: coords.latitude, lng: coords.longitude });
+        setAccuracy(coords.accuracy);
+        setSelectedId(null);
+        setStatus("found");
+        onLocationFound?.(`${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`);
+      },
+      (err) => setStatus(err.code === err.PERMISSION_DENIED ? "denied" : "error"),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+    );
+  }, [onLocationFound]);
+
+  // Try the visitor's location as soon as the map appears.
+  useEffect(() => {
+    locate();
+  }, [locate]);
+
+  const shown: Seller[] = useMemo(() => (cat ? allSellers.filter((s) => s.category === cat) : allSellers), [allSellers, cat]);
+  const colorOf = useCallback((s: Seller) => CATEGORIES.find((c) => c.id === s.category)?.color ?? "#39ff9a", []);
+
+  function pickOwn(id: CategoryId) {
+    setGoogle(null);
+    setSelectedId(null);
+    setCat((cur) => (cur === id ? null : id)); // tap again to go back to "all"
+  }
+  function pickGoogle(i: number) {
+    setGoogle((cur) => (cur === i ? null : i)); // tap again to return to our own map
+    setSelectedId(null);
+  }
+
+  // Google embed (no API key needed).
+  const here = userPos ?? DHAKA;
+  const hereStr = `${here.lat.toFixed(6)},${here.lng.toFixed(6)}`;
+  const term = google !== null ? GOOGLE_FILTERS[google].query : "";
+  const q = term ? `${term} near ${hereStr}` : hereStr;
+  const embedSrc = `https://www.google.com/maps?q=${encodeURIComponent(q)}&z=14&output=embed`;
+  const openSrc = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+
+  const locating = status === "locating";
+  const noLocation = status === "denied" || status === "unsupported" || status === "error";
+
+  return (
+    <section className="hm" aria-label="দেশি ম্যাপ · Deshi Map">
+      <div className="hm-frame">
+        {/* ---- the map itself ---- */}
+        {google === null ? (
+          <div className="hm-fill">
+            <SellerMap
+              sellers={shown}
+              color="#39ff9a"
+              colorOf={colorOf}
+              controlPos="bottom-right"
+              userPos={userPos}
+              accuracy={accuracy}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+            />
+          </div>
+        ) : (
+          <iframe
+            key={embedSrc}
+            className="hm-fill hm-google"
+            title="Google Map"
+            src={embedSrc}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
+        )}
+
+        {/* ---- filters floating over the map ---- */}
+        <div className="hm-overlay">
+          <div className="hm-row hm-own" role="group" aria-label="Deshi Map filter">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`hm-chip-lg${google === null && cat === c.id ? " active" : ""}`}
+                style={{ "--c": c.color } as CSSProperties}
+                aria-pressed={google === null && cat === c.id}
+                onClick={() => pickOwn(c.id)}
+              >
+                <i />
+                <Bi bn={c.bn} en={c.label} stack />
+              </button>
+            ))}
+          </div>
+
+          <div className="hm-row hm-google-row" role="group" aria-label="Google Maps filter">
+            {GOOGLE_FILTERS.map((f, i) => (
+              <button
+                key={f.query}
+                type="button"
+                className={`hm-chip${google === i ? " active" : ""}`}
+                aria-pressed={google === i}
+                onClick={() => pickGoogle(i)}
+              >
+                <Bi bn={f.bn} en={f.en} sep=" " />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* ---- small status bar at the bottom of the map ---- */}
+        <div className="hm-bottom">
+          <button type="button" className="hm-locate" onClick={locate} disabled={locating}>
+            {locating ? <Loader2 size={15} className="spin" /> : <LocateFixed size={15} />}
+            <Bi bn="আমার লোকেশন" en="My location" />
+          </button>
+
+          {google === null ? (
+            <span className="hm-pill">
+              {shown.length === 0 ? (
+                <Bi bn="এখনো কোনো দোকান যোগ হয়নি" en="No shops added yet" />
+              ) : (
+                <Bi bn={`${shown.length}টি দোকান`} en={`${shown.length} ${shown.length === 1 ? "shop" : "shops"}`} />
+              )}
+            </span>
+          ) : (
+            <a className="hm-pill hm-link" href={openSrc} target="_blank" rel="noreferrer">
+              <Bi bn="গুগল ম্যাপে খুলুন" en="Open in Google Maps" /> <ExternalLink size={12} />
+            </a>
+          )}
+
+          {noLocation && (
+            <span className="hm-pill warn">
+              <Bi bn="লোকেশন বন্ধ — ঢাকা দেখানো হচ্ছে" en="Location off — showing Dhaka" />
+            </span>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

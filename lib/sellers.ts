@@ -16,10 +16,11 @@ export type Seller = {
   tags?: string[];
 };
 
-export const CATEGORIES: { id: CategoryId; label: string; short: string; color: string; blurb: string }[] = [
-  { id: "food-court", label: "Food Courts", short: "Food Courts", color: "#ffba4b", blurb: "Food courts and eating halls." },
-  { id: "thrifting", label: "Street Thrifting", short: "Thrifting", color: "#b98bff", blurb: "Street thrift markets and second-hand clothing spots." },
-  { id: "others", label: "Others & Street Vendors", short: "Others", color: "#39ff9a", blurb: "Street vendors and everything else." }
+// NOTE: the ids stay the same as in the database (food-court / thrifting / others). Only the labels changed.
+export const CATEGORIES: { id: CategoryId; label: string; bn: string; short: string; color: string; blurb: string; blurbBn: string }[] = [
+  { id: "food-court", label: "Street Food", bn: "স্ট্রিট ফুড", short: "Street Food", color: "#ffba4b", blurb: "Street food stalls, food courts and eating halls.", blurbBn: "ফুচকা-চটপটি থেকে ভুনা খিচুড়ি — রাস্তার খাবারের ঠিকানা।" },
+  { id: "thrifting", label: "Thrifting Shops", bn: "থ্রিফটিং শপ", short: "Thrifting", color: "#b98bff", blurb: "Street thrift markets and second-hand clothing spots.", blurbBn: "ফুটপাত ও মার্কেটের সস্তা সেকেন্ড-হ্যান্ড পোশাকের দোকান।" },
+  { id: "others", label: "Others", bn: "অন্যান্য", short: "Others", color: "#39ff9a", blurb: "Street vendors and everything else.", blurbBn: "হকার, ভ্যান-দোকান আর বাকি সবকিছু।" }
 ];
 
 export type LatLng = { lat: number; lng: number };

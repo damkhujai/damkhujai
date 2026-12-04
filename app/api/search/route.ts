@@ -90,7 +90,7 @@ async function callGemini(model: string, key: string, prompt: string, withThinki
 // Open /api/search in your browser to confirm this version is deployed and keys are present.
 export async function GET() {
   return NextResponse.json({
-    version: "2026-12-04-v4",
+    version: "2026-12-05-deshimap",
     tavilyKeySet: Boolean(process.env.TAVILY_API_KEY),
     geminiKeySet: Boolean(process.env.GEMINI_API_KEY),
     modelsTried: modelCandidates()
@@ -162,7 +162,7 @@ export async function POST(request: Request) {
       content: (source.content || "").slice(0, 2200)
     }));
 
-    const prompt = `You are DAMKHUJ AI, a careful value-comparison analyst for Bangladesh.
+    const prompt = `You are DESHI MAP, a careful local-discovery and value-comparison analyst for Bangladesh.
 
 User search: "${query}"
 Requested location: "${isCoords ? `near GPS coordinates ${location} (Bangladesh)` : location}"
@@ -181,6 +181,7 @@ Rules:
 - Scores are estimates based on the supplied evidence, not verified ratings.
 - Mention uncertainty and advise users to confirm prices/availability with the seller.
 - If the evidence does not contain a real match, return an empty results array.
+- Language: if the user search is written in Bangla (or Banglish), write description, advantages, disadvantages and explanation in natural Bangla (keep names, brands and prices as they appear in the evidence). Otherwise write them in English.
 - Output valid JSON only, with this exact shape:
 {
   "results": [{

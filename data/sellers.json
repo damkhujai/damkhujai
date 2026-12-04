@@ -1,7 +1,7 @@
 [
   {
     "id": "sample-food-court-1",
-    "name": "SAMPLE Food Court (replace me)",
+    "name": "SAMPLE Street Food Spot (replace me)",
     "category": "food-court",
     "lat": 23.7808,
     "lng": 90.4167,
@@ -13,7 +13,7 @@
   },
   {
     "id": "sample-food-court-2",
-    "name": "SAMPLE Food Court 2 (replace me)",
+    "name": "SAMPLE Street Food Spot 2 (replace me)",
     "category": "food-court",
     "lat": 23.7465,
     "lng": 90.3760,
@@ -22,7 +22,7 @@
   },
   {
     "id": "sample-thrift-1",
-    "name": "SAMPLE Thrift Street (replace me)",
+    "name": "SAMPLE Thrifting Street (replace me)",
     "category": "thrifting",
     "lat": 23.7340,
     "lng": 90.3920,
@@ -41,7 +41,7 @@
   },
   {
     "id": "sample-vendor-1",
-    "name": "SAMPLE Street Vendor (replace me)",
+    "name": "SAMPLE Other Vendor (replace me)",
     "category": "others",
     "lat": 23.7510,
     "lng": 90.3935,
@@ -52,7 +52,7 @@
   },
   {
     "id": "sample-vendor-2",
-    "name": "SAMPLE Vendor 2 (replace me)",
+    "name": "SAMPLE Other Vendor 2 (replace me)",
     "category": "others",
     "lat": 23.8103,
     "lng": 90.4125,

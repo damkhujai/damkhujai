@@ -5,13 +5,14 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, Loader2, LocateFixed, MapPin, Navigation } from "lucide-react";
 import Brand from "@/components/Brand";
+import Bi from "@/components/Bi";
 import { ALL_SELLERS, CATEGORIES, directionsUrl, distanceM, formatDistance, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
 import { sb, supabaseReady, type Shop } from "@/lib/supabase";
 
 // The map library touches `window`, so it only loads in the browser.
 const SellerMap = dynamic(() => import("@/components/SellerMap"), {
   ssr: false,
-  loading: () => <div className="sm-map sm-map-loading">Loading map…</div>
+  loading: () => <div className="sm-map sm-map-loading">ম্যাপ লোড হচ্ছে… · Loading map…</div>
 });
 
 const RADII = [
@@ -90,26 +91,26 @@ export default function MapPage() {
   const mapSellers = useMemo(() => visible.map((x) => x.s), [visible]);
 
   const note =
-    status === "locating" ? "Finding your location… allow access in the browser prompt."
-    : status === "found" ? `Showing your location and ${active.short.toLowerCase()} nearby.`
-    : status === "denied" ? "Location is blocked. Allow it for this site in your browser settings, then try again."
-    : status === "unsupported" ? "Your browser does not support location access."
-    : status === "error" ? "Couldn't get your location. Check GPS/connection and try again."
-    : "Finding your location to show the nearest vendors…";
+    status === "locating" ? "লোকেশন খোঁজা হচ্ছে… ব্রাউজারে অনুমতি দিন · Finding your location… allow access."
+    : status === "found" ? `আপনার লোকেশন ও কাছের ${active.bn} দেখানো হচ্ছে · Showing ${active.short.toLowerCase()} near you.`
+    : status === "denied" ? "লোকেশন বন্ধ — ব্রাউজার সেটিংসে অনুমতি দিন · Location is blocked. Allow it in your browser settings."
+    : status === "unsupported" ? "এই ব্রাউজারে লোকেশন চলে না · Your browser does not support location access."
+    : status === "error" ? "লোকেশন পাওয়া যায়নি, GPS/ইন্টারনেট দেখুন · Couldn't get your location. Check GPS/connection."
+    : "কাছের দোকান দেখাতে লোকেশন খোঁজা হচ্ছে… · Finding your location to show the nearest vendors…";
 
   return (
     <main className="site-shell">
       <header className="site-nav wrap">
         <Brand />
-        <div style={{ display: "flex", gap: 10 }}><Link className="nav-cta" href="/seller">Sell on the map</Link><Link className="nav-cta" href="/">Home <ArrowLeft size={14} /></Link></div>
+        <div style={{ display: "flex", gap: 10 }}><Link className="nav-cta" href="/seller"><Bi bn="দোকান যোগ করুন" en="Add your shop" /></Link><Link className="nav-cta" href="/"><Bi bn="হোম" en="Home" /> <ArrowLeft size={14} /></Link></div>
       </header>
 
       <section className="page-main wrap">
         <div className="page-heading">
           <div>
-            <div className="section-kicker">SELLER MAPS</div>
-            <h1>{active.label}</h1>
-            <p>{active.blurb} Each category has its own map: only {active.label.toLowerCase()} are shown here.</p>
+            <div className="section-kicker"><Bi bn="দেশি ম্যাপ" en="DESHI MAP" /></div>
+            <h1><Bi bn={active.bn} en={active.label} /></h1>
+            <p><span className="bn" lang="bn">{active.blurbBn}</span> · {active.blurb}</p>
           </div>
         </div>
 
@@ -124,7 +125,7 @@ export default function MapPage() {
               onClick={() => pick(c.id)}
               style={{ "--c": c.color } as CSSProperties}
             >
-              <i /> {c.label} <small>{sellersIn(c.id).length}</small>
+              <i /> <Bi bn={c.bn} en={c.label} sep=" · " /> <small>{sellersIn(c.id).length}</small>
             </button>
           ))}
         </div>
@@ -132,14 +133,14 @@ export default function MapPage() {
         <div className="sm-toolbar">
           <button type="button" className="sm-locate" onClick={locate} disabled={status === "locating"}>
             {status === "locating" ? <Loader2 size={15} className="spin" /> : <LocateFixed size={15} />}
-            {status === "found" ? "Update my location" : "Use my location"}
+            {status === "found" ? <Bi bn="লোকেশন আপডেট" en="Update my location" /> : <Bi bn="আমার লোকেশন" en="Use my location" />}
           </button>
           <span className={status === "denied" || status === "error" ? "sm-note warn" : "sm-note"}>{note}</span>
         </div>
 
         {userPos && (
           <div className="sort-row" role="group" aria-label="Distance filter">
-            <span><MapPin size={13} /> Show vendors within:</span>
+            <span><MapPin size={13} /> <Bi bn="দূরত্ব" en="Within" />:</span>
             {RADII.map((r) => (
               <button key={r.label} type="button" className={radius === r.m ? "active" : ""} aria-pressed={radius === r.m} onClick={() => setRadius(r.m)}>
                 {r.label}
@@ -153,14 +154,14 @@ export default function MapPage() {
 
           <aside className="sm-list" aria-label={`${active.label} list`}>
             <div className="sm-list-head">
-              {visible.length} {visible.length === 1 ? "place" : "places"}
-              {userPos ? " · nearest first" : ""}
+              <Bi bn={`${visible.length}টি জায়গা`} en={`${visible.length} ${visible.length === 1 ? "place" : "places"}`} />
+              {userPos ? <> · <Bi bn="কাছেরটি আগে" en="nearest first" /></> : null}
             </div>
             {visible.length === 0 ? (
               <div className="sm-empty">
                 {inCategory.length === 0
-                  ? `No ${active.label.toLowerCase()} added yet.`
-                  : "Nothing within that distance. Try a wider radius."}
+                  ? `এখনো কিছু যোগ হয়নি · No ${active.label.toLowerCase()} added yet.`
+                  : "এই দূরত্বে কিছু নেই, পরিধি বাড়ান · Nothing within that distance. Try a wider radius."}
               </div>
             ) : (
               visible.map(({ s, d }) => (
@@ -174,7 +175,7 @@ export default function MapPage() {
                   <div className="sm-item-side">
                     {d !== null && <b>{formatDistance(d)}</b>}
                     <a href={directionsUrl(s)} target="_blank" rel="noreferrer" aria-label={`Directions to ${s.name}`}>
-                      <Navigation size={12} /> Go
+                      <Navigation size={12} /> <Bi bn="যান" en="Go" />
                     </a>
                   </div>
                 </div>
@@ -184,7 +185,7 @@ export default function MapPage() {
         </div>
 
         <p className="disclaimer">
-          Pins are placed from coordinates entered by DAMKHUJ AI. Vendors and hours can change, so confirm before you go. Map data © Mapbox © OpenStreetMap contributors.{" "}<a className="source-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">License <ExternalLink size={10} /></a>
+          পিন বসানো হয়েছে DESHI MAP-এর দেওয়া স্থানাঙ্ক থেকে; দোকান ও সময় বদলাতে পারে, যাওয়ার আগে নিশ্চিত হয়ে নিন · Pins use coordinates entered by DESHI MAP. Vendors and hours can change, so confirm before you go. Map data © Mapbox © OpenStreetMap contributors.{" "}<a className="source-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">License <ExternalLink size={10} /></a>
         </p>
       </section>
     </main>

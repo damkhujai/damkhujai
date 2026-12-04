@@ -9,6 +9,10 @@ import { DHAKA, EMPTY_FC, MAPBOX_STYLE, MAPBOX_TOKEN, accuracyCircle, mapboxEnab
 type Props = {
   sellers: Seller[];
   color: string;
+  /** Optional per-seller pin colour (used when several categories are shown together). */
+  colorOf?: (s: Seller) => string;
+  /** Where Mapbox's zoom/fullscreen buttons sit. Defaults to top-right. */
+  controlPos?: "top-right" | "bottom-right";
   userPos: LatLng | null;
   accuracy?: number;
   selectedId: string | null;
@@ -44,19 +48,19 @@ function popupContent(s: Seller, userPos: LatLng | null): HTMLElement {
   };
   line([s.area, s.address].filter(Boolean).join(" · "));
   line(s.description);
-  line(s.hours ? `Hours: ${s.hours}` : undefined);
-  line(s.phone ? `Phone: ${s.phone}` : undefined);
-  if (userPos) line(`${formatDistance(distanceM(userPos, s))} from you`);
+  line(s.hours ? `সময় · Hours: ${s.hours}` : undefined);
+  line(s.phone ? `ফোন · Phone: ${s.phone}` : undefined);
+  if (userPos) line(`আপনার থেকে ${formatDistance(distanceM(userPos, s))} · from you`);
   const a = document.createElement("a");
   a.href = directionsUrl(s);
   a.target = "_blank";
   a.rel = "noreferrer";
-  a.textContent = "Get directions ↗";
+  a.textContent = "দিকনির্দেশ · Directions ↗";
   root.appendChild(a);
   return root;
 }
 
-export default function SellerMap({ sellers, color, userPos, accuracy, selectedId, onSelect }: Props) {
+export default function SellerMap({ sellers, color, colorOf, controlPos = "top-right", userPos, accuracy, selectedId, onSelect }: Props) {
   const elRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const popupRef = useRef<mapboxgl.Popup | null>(null);
@@ -83,8 +87,8 @@ export default function SellerMap({ sellers, color, userPos, accuracy, selectedI
       center: [DHAKA.lng, DHAKA.lat],
       zoom: 12
     });
-    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
-    map.addControl(new mapboxgl.FullscreenControl(), "top-right");
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), controlPos);
+    map.addControl(new mapboxgl.FullscreenControl(), controlPos);
     popupRef.current = new mapboxgl.Popup({ maxWidth: "260px", offset: [0, -36] });
     map.on("load", () => {
       loaded = true;
@@ -109,7 +113,7 @@ export default function SellerMap({ sellers, color, userPos, accuracy, selectedI
       mapRef.current = null;
       setReady(false);
     };
-  }, [enabled]);
+  }, [enabled, controlPos]);
 
   // Seller pins for the current (already category-filtered) list, then fit the view.
   useEffect(() => {
@@ -120,7 +124,7 @@ export default function SellerMap({ sellers, color, userPos, accuracy, selectedI
     popupRef.current?.remove();
 
     for (const s of sellers) {
-      const { wrap, pin } = pinEl(color);
+      const { wrap, pin } = pinEl(colorOf ? colorOf(s) : color);
       wrap.title = s.name;
       wrap.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -141,7 +145,7 @@ export default function SellerMap({ sellers, color, userPos, accuracy, selectedI
     } else {
       map.jumpTo({ center: [DHAKA.lng, DHAKA.lat], zoom: 12 });
     }
-  }, [sellers, color, userPos, ready]);
+  }, [sellers, color, colorOf, userPos, ready]);
 
   // "You are here" marker + accuracy circle.
   useEffect(() => {
@@ -177,7 +181,7 @@ export default function SellerMap({ sellers, color, userPos, accuracy, selectedI
   if (!enabled) {
     return (
       <div className="sm-map sm-map-loading" style={{ padding: 20, textAlign: "center" }}>
-        Map not set up yet. Add <code>NEXT_PUBLIC_MAPBOX_TOKEN</code> in Vercel and redeploy.
+        ম্যাপ এখনো সেট-আপ হয়নি · Map not set up yet. Add <code>NEXT_PUBLIC_MAPBOX_TOKEN</code> in Vercel and redeploy.
       </div>
     );
   }
@@ -185,7 +189,7 @@ export default function SellerMap({ sellers, color, userPos, accuracy, selectedI
   return (
     <div className="sm-map" style={{ position: "relative" }}>
       <div ref={elRef} style={{ position: "absolute", inset: 0 }} role="application" aria-label="Seller map" />
-      {!ready && <div className="sm-map-loading" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>Loading map…</div>}
+      {!ready && <div className="sm-map-loading" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>ম্যাপ লোড হচ্ছে… · Loading map…</div>}
     </div>
   );
 }

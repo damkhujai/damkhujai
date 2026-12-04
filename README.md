@@ -1,4 +1,20 @@
-# DAMKHUJ AI
+# DESHI MAP — মামা, আর কম হবে না?
+
+Hybrid (বাংলা + English) map site for Bangladesh.
+
+## Landing page layout
+
+1. **Logo, name & tagline** — DESHI MAP / মামা, আর কম হবে না?  (top-right: *Login* — placeholder only, shows "coming soon").
+2. **Map** with two filter rows floating over it:
+   - **Row 1 (large)** — our own street-shop map on **Mapbox**: স্ট্রিট ফুড (Street Food), থ্রিফটিং শপ (Thrifting Shops), অন্যান্য (Others). Tap one to filter pins, tap again to see all.
+   - **Row 2 (small)** — traditional places on the free **Google Maps** embed: Restaurants, Hotels, Hospitals, Pharmacy, Cafes, Grocery, Mobile shops, ATM & Bank, Mosques. Tap again to return to the Mapbox map.
+3. **Search box** below the map — **Tavily** web search, then **Gemini** filters and ranks the results into a list (answers in Bangla when you search in Bangla). Results appear right under the search box.
+
+`/search?q=…` links still work: they redirect to `/?q=…#search`.
+
+> Category ids in the database/JSON are still `food-court`, `thrifting`, `others`; only the labels changed (Street Food / Thrifting Shops / Others), so existing Supabase data keeps working.
+
+---
 
 A Next.js app for discovering and comparing public product, restaurant, shop and service listings using web evidence and AI-assisted analysis.
 
@@ -57,7 +73,7 @@ The response includes `results` with `name`, `price`, `currency`, `seller`, `loc
 
 ## Seller maps (`/map`)
 
-Three separate maps (Food Courts, Street Thrifting, Others & Street Vendors). They use **Mapbox** maps (needs `NEXT_PUBLIC_MAPBOX_TOKEN`, see below). Choosing a category shows **only** that category's pins and list. "Use my location" shows the visitor on the map, sorts the list nearest-first and enables a 1 / 3 / 5 km filter.
+Full-page seller maps (Street Food, Thrifting Shops, Others). They use **Mapbox** maps (needs `NEXT_PUBLIC_MAPBOX_TOKEN`, see below). Choosing a category shows **only** that category's pins and list. "Use my location" shows the visitor on the map, sorts the list nearest-first and enables a 1 / 3 / 5 km filter.
 
 ### Adding sellers
 
@@ -79,7 +95,7 @@ Edit `data/sellers.json` (in GitHub: open the file → pencil icon → commit). 
 }
 ```
 
-- `category` must be one of `food-court`, `thrifting`, `others`.
+- `category` must be one of `food-court` (shown as Street Food), `thrifting`, `others`.
 - `id` must be unique. Entries with an invalid category or coordinates are skipped.
 - Get `lat`/`lng`: in Google Maps or on mapbox.com right-click the spot and click the coordinates to copy (first number = lat, second = lng).
 - Delete the `SAMPLE` entries once you add real ones.
@@ -100,7 +116,7 @@ Sellers sign up at `/seller` and submit shops (status `pending`). The admin appr
 3. In Vercel → Project → Settings → Environment Variables add `NEXT_PUBLIC_MAPBOX_TOKEN` (Production, Preview and Development), then redeploy. Optional: `NEXT_PUBLIC_MAPBOX_STYLE`, for example `mapbox://styles/mapbox/light-v11`.
 4. Run `npm install` locally once (adds `mapbox-gl`).
 
-Sellers drop their shop pin on the Mapbox map at `/seller` (tap the map or drag the pin). The home page "Explore near you" map (Restaurants, Offices, Hospitals and so on) uses the free Google Maps embed and needs no key.
+Sellers drop their shop pin on the Mapbox map at `/seller` (tap the map or drag the pin). On the home page, the Google filter row (Restaurants, Hotels, Hospitals…) uses the free Google Maps embed and needs no key.
 
 ## If the admin cannot approve shops
 

@@ -5,7 +5,7 @@ export function score(value?: number) {
 }
 
 export function priceLabel(price: SearchResult["price"], currency = "BDT") {
-  if (price === null || price === undefined || price === "") return "Price not listed";
+  if (price === null || price === undefined || price === "") return "দাম দেওয়া নেই · Price not listed";
   if (typeof price === "number") {
     try {
       return new Intl.NumberFormat("en-BD", { style: "currency", currency, maximumFractionDigits: 0 }).format(price);
