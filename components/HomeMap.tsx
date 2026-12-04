@@ -4,8 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import dynamic from "next/dynamic";
 import { ExternalLink, Loader2, LocateFixed } from "lucide-react";
 import Bi from "@/components/Bi";
-import { CATEGORIES, distanceM, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
+import { CATEGORIES, distanceM, type LatLng, type Seller } from "@/lib/sellers";
 import SubFilter from "@/components/SubFilter";
+import { subtypeById } from "@/lib/subtypes";
 import ReviewModal from "@/components/ReviewModal";
 import NavPanel from "@/components/NavPanel";
 import { GeoError, geoMessage, getPosition, onPermissionChange, type GeoFail } from "@/lib/geo";
@@ -44,8 +45,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
   const [radius, setRadius] = useState<number>(Infinity);
   const [reviewing, setReviewing] = useState<Seller | null>(null);
 
-  // Either one of our own categories (null = all of them) ...
-  const [cat, setCat] = useState<CategoryId | null>(null);
+  // Our own vendor type (null = all of them) ...
   // ... or one of the Google filters. Only one of the two is active at a time.
   const [google, setGoogle] = useState<number | null>(null);
   const [subType, setSubType] = useState<string | null>(null);
@@ -93,18 +93,11 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
   }, [locate]);
 
   const shown: Seller[] = useMemo(() => {
-    const inCat = cat ? allSellers.filter((s) => s.category === cat) : allSellers;
-    const byCat = cat && subType ? inCat.filter((s) => s.sub === subType) : inCat;
+    const byCat = subType ? allSellers.filter((s) => s.sub === subType) : allSellers;
     return userPos && Number.isFinite(radius) ? byCat.filter((s) => distanceM(userPos, s) <= radius) : byCat;
-  }, [allSellers, cat, subType, userPos, radius]);
-  const colorOf = useCallback((s: Seller) => CATEGORIES.find((c) => c.id === s.category)?.color ?? "#39ff9a", []);
+  }, [allSellers, subType, userPos, radius]);
+  const colorOf = useCallback((s: Seller) => subtypeById(s.sub)?.color ?? CATEGORIES.find((c) => c.id === s.category)?.color ?? "#39ff9a", []);
 
-  function pickOwn(id: CategoryId) {
-    setGoogle(null);
-    setSelectedId(null);
-    setSubType(null);
-    setCat((cur) => (cur === id ? null : id)); // tap again to go back to "all"
-  }
   function pickGoogle(i: number) {
     setDest(null); setRouteCoords(null); setFollow(false);
     setGoogle((cur) => (cur === i ? null : i)); // tap again to return to our own map
@@ -187,25 +180,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
 
         {/* ---- filters floating over the map ---- */}
         <div className="hm-overlay">
-          <div className="hm-row hm-own" role="group" aria-label="Deshi Map filter">
-            {CATEGORIES.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className={`hm-chip-lg${google === null && cat === c.id ? " active" : ""}`}
-                style={{ "--c": c.color } as CSSProperties}
-                aria-pressed={google === null && cat === c.id}
-                onClick={() => pickOwn(c.id)}
-              >
-                <i />
-                <Bi bn={c.bn} en={c.label} stack />
-              </button>
-            ))}
-          </div>
-
-          {google === null && cat && (
-            <SubFilter category={cat} color={CATEGORIES.find((c) => c.id === cat)?.color ?? "#39ff9a"} value={subType} onChange={setSubType} className="hm-sub" />
-          )}
+          <SubFilter value={subType} onChange={(id) => { setGoogle(null); setSelectedId(null); setSubType(id); }} className="hm-sub" />
 
           <div className="hm-row hm-google-row" role="group" aria-label="Google Maps filter">
             {GOOGLE_FILTERS.map((f, i) => (

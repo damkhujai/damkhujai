@@ -1,10 +1,20 @@
-import { SUBTYPES } from "@/lib/subtypes";
+import { PIN_PATH, subtypeById } from "@/lib/subtypes";
 
-/** Line icon for a sub-type (see lib/subtypes.ts). */
-export default function SubIcon({ id, size = 20 }: { id: string; size?: number }) {
-  const t = SUBTYPES.find((s) => s.id === id);
+/** The coloured map pin with its white vendor icon (artwork from the vendor icon set). */
+export default function SubIcon({ id, size = 24 }: { id: string; size?: number }) {
+  const t = subtypeById(id);
   if (!t) return null;
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: t.icon }} />
+    <svg width={size * 0.8} height={size} viewBox="0 0 48 60" aria-hidden="true">
+      <path d={PIN_PATH} fill={t.color} stroke="#FFFFFF" strokeWidth={2.6} strokeLinejoin="round" />
+      <g dangerouslySetInnerHTML={{ __html: t.icon }} />
+    </svg>
   );
+}
+
+/** Same artwork as an SVG string, for Mapbox markers (static data only, never seller text). */
+export function pinSvg(id: string): string {
+  const t = subtypeById(id);
+  if (!t) return "";
+  return `<svg viewBox="0 0 48 60" xmlns="http://www.w3.org/2000/svg"><path d="${PIN_PATH}" fill="${t.color}" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round"/>${t.icon}</svg>`;
 }

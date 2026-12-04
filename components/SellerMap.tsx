@@ -1,5 +1,6 @@
 "use client";
 
+import { pinSvg } from "@/components/SubIcon";
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -33,15 +34,24 @@ type Props = {
 };
 
 // Wrapper keeps Mapbox's own positioning transform separate from the rotated pin shape.
-function pinEl(color: string, rating?: number, count?: number): { wrap: HTMLElement; pin: HTMLElement } {
+function pinEl(color: string, rating?: number, count?: number, sub?: string): { wrap: HTMLElement; pin: HTMLElement } {
   const wrap = document.createElement("div");
   wrap.className = "sm-pin-wrap";
   wrap.style.width = "30px";
   wrap.style.height = "38px";
   wrap.style.cursor = "pointer";
   const pin = document.createElement("span");
-  pin.className = "sm-pin";
-  pin.style.setProperty("--c", color);
+  const art = sub ? pinSvg(sub) : "";
+  if (art) {
+    // Vendor-type artwork (static markup from lib/subtypes.ts).
+    wrap.style.width = "34px";
+    wrap.style.height = "42px";
+    pin.className = "sm-pin-art";
+    pin.innerHTML = art;
+  } else {
+    pin.className = "sm-pin";
+    pin.style.setProperty("--c", color);
+  }
   wrap.appendChild(pin);
   // Stores with reviews show their average rating above the pin.
   if (rating && count) {
@@ -185,7 +195,7 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
     popupRef.current?.remove();
 
     for (const s of sellers) {
-      const { wrap, pin } = pinEl(colorOf ? colorOf(s) : color, s.rating, s.reviewCount);
+      const { wrap, pin } = pinEl(colorOf ? colorOf(s) : color, s.rating, s.reviewCount, s.sub);
       wrap.title = s.name;
       wrap.addEventListener("click", (ev) => {
         ev.stopPropagation();

@@ -134,7 +134,7 @@ export default function MapPage() {
           ))}
         </div>
 
-        <SubFilter category={category} color={active.color} value={subType} onChange={setSubType} className="sm-sub" />
+        <SubFilter category={category} value={subType} onChange={setSubType} className="sm-sub" />
 
         <div className="sm-toolbar">
           <button type="button" className="sm-locate" onClick={locate} disabled={status === "locating"}>
