@@ -13,6 +13,21 @@ const MODES: { id: TravelMode; bn: string; en: string; Icon: typeof Car }[] = [
   { id: "driving", bn: "গাড়ি", en: "Drive", Icon: Car }
 ];
 
+// Optional official key (Maps Embed API is free). Without it we use the keyless embed URL, which also works.
+const GKEY = process.env.NEXT_PUBLIC_GOOGLE_EMBED_KEY || "";
+const G_MODE: Record<TravelMode, { key: string; flag: string }> = {
+  walking: { key: "walking", flag: "w" },
+  cycling: { key: "bicycling", flag: "b" },
+  driving: { key: "driving", flag: "d" }
+};
+function googleDirectionsEmbed(from: LatLng, to: LatLng, mode: TravelMode): string {
+  const o = `${from.lat.toFixed(6)},${from.lng.toFixed(6)}`;
+  const d = `${to.lat.toFixed(6)},${to.lng.toFixed(6)}`;
+  return GKEY
+    ? `https://www.google.com/maps/embed/v1/directions?key=${GKEY}&origin=${o}&destination=${d}&mode=${G_MODE[mode].key}`
+    : `https://www.google.com/maps?saddr=${o}&daddr=${d}&dirflg=${G_MODE[mode].flag}&output=embed`;
+}
+
 const mins = (s: number) => (s < 60 ? "< 1 min" : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`);
 
 /**
@@ -30,6 +45,7 @@ export default function NavPanel({ dest, userPos, onUserPos, onRoute, onFollow, 
   onPickLocation?: () => void;
 }) {
   const [mode, setMode] = useState<TravelMode>("walking");
+  const [view, setView] = useState<"ours" | "google">("ours");
   const [route, setRoute] = useState<RouteInfo | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -101,7 +117,7 @@ export default function NavPanel({ dest, userPos, onUserPos, onRoute, onFollow, 
   const next = route?.steps[stepIdx + 1];
 
   return (
-    <div className="nav-panel" role="region" aria-label="Directions">
+    <div className={`nav-panel${view === "google" && !following ? " g" : ""}`} role="region" aria-label="Directions">
       <div className="nav-head">
         <div>
           <strong>{dest.name}</strong>
@@ -109,6 +125,13 @@ export default function NavPanel({ dest, userPos, onUserPos, onRoute, onFollow, 
         </div>
         <button type="button" className="icon-btn" aria-label="Close directions" onClick={close}><X size={16} /></button>
       </div>
+
+      {!following && (
+        <div className="nav-tabs" role="tablist" aria-label="Directions by">
+          <button type="button" role="tab" aria-selected={view === "ours"} className={view === "ours" ? "active" : ""} onClick={() => setView("ours")}><Bi bn="আমাদের ম্যাপ" en="Our map" sep=" · " /></button>
+          <button type="button" role="tab" aria-selected={view === "google"} className={view === "google" ? "active" : ""} onClick={() => setView("google")}>Google</button>
+        </div>
+      )}
 
       {!following && (
         <div className="nav-modes" role="group" aria-label="Travel mode">
@@ -144,7 +167,22 @@ export default function NavPanel({ dest, userPos, onUserPos, onRoute, onFollow, 
         </div>
       ) : null}
 
-      {route && !following && (
+      {view === "google" && !following && userPos && (
+        <>
+          <iframe
+            className="nav-gmap"
+            key={googleDirectionsEmbed(userPos, dest, mode)}
+            title="Google Maps directions"
+            src={googleDirectionsEmbed(userPos, dest, mode)}
+            loading="lazy"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+          <p className="detail-muted" style={{ margin: 0 }}><Bi bn="লাইভ নেভিগেশনের জন্য ‘আমাদের ম্যাপ’ ট্যাবে Start চাপুন।" en="For live turn-by-turn, use the “Our map” tab and press Start." stack /></p>
+        </>
+      )}
+
+      {route && !following && view === "ours" && (
         <ol className="nav-steps">
           {route.steps.map((s, i) => <li key={i}><span>{s.instruction}</span><em>{s.distance >= 10 ? formatDistance(s.distance) : ""}</em></li>)}
         </ol>
@@ -152,9 +190,9 @@ export default function NavPanel({ dest, userPos, onUserPos, onRoute, onFollow, 
 
       <div className="card-actions">
         {!following
-          ? <button type="button" className="primary-cta" disabled={!route || loading} onClick={start}><Navigation size={14} /> <Bi bn="শুরু করুন" en="Start" /></button>
+          ? <button type="button" className="primary-cta" disabled={!route || loading || view === "google"} onClick={start}><Navigation size={14} /> <Bi bn="শুরু করুন" en="Start" /></button>
           : <button type="button" className="detail-link" onClick={stop}><Bi bn="বন্ধ করুন" en="Stop" /></button>}
-        <a className="nav-ext" href={directionsUrl(dest)} target="_blank" rel="noreferrer">Google Maps <ExternalLink size={11} /></a>
+        <a className="nav-ext" href={directionsUrl(dest)} target="_blank" rel="noreferrer"><Bi bn="গুগল ম্যাপে খুলুন" en="Open in Google Maps" sep=" · " /> <ExternalLink size={11} /></a>
       </div>
     </div>
   );

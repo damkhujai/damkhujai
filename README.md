@@ -121,3 +121,9 @@ Sellers drop their shop pin on the Mapbox map at `/seller` (tap the map or drag 
 ## If the admin cannot approve shops
 
 Run `supabase/fix-admin-approval.sql` once in the Supabase SQL Editor. The admin page also shows the real database error if an approval fails.
+
+## Directions and Google Maps (optional key)
+
+- Directions run inside the site on our Mapbox map (route line, steps, live follow). The panel also has a **Google** tab that embeds Google's route, and a small "Open in Google Maps" link.
+- The Google tab and the Google filter row work without a key. For Google's official embed, create a key in Google Cloud with only the **Maps Embed API** enabled, restrict it to your site's URL, and add `NEXT_PUBLIC_GOOGLE_EMBED_KEY` in Vercel. The Maps Embed API is free.
+- Google's embed cannot show a live blue dot, so the Google view draws a "You" dot at the centre of the map. It hides after the visitor drags the map, and "Back to my location" brings it back.

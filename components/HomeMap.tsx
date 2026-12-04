@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import { ExternalLink, Loader2, LocateFixed } from "lucide-react";
 import Bi from "@/components/Bi";
@@ -55,6 +55,10 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
 
   const [geoFail, setGeoFail] = useState<GeoFail | null>(null);
   const [picking, setPicking] = useState(false);
+  // Google's embed cannot show a live blue dot, so we draw our own at the exact centre of the map until the visitor moves it.
+  const gRef = useRef<HTMLIFrameElement>(null);
+  const [gMoved, setGMoved] = useState(false);
+  const [gKey, setGKey] = useState(0);
 
   const locate = useCallback(() => {
     setStatus("locating"); setGeoFail(null);
@@ -78,6 +82,15 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
     setUserPos(p); setAccuracy(undefined); setSelectedId(null); setStatus("found"); setGeoFail(null); setPicking(false);
     onLocationFound?.(`${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`);
   }
+  useEffect(() => {
+    if (google === null) return;
+    setGMoved(false);
+    // A click or tap inside the iframe moves focus into it: after that the map may no longer be centred on the visitor.
+    const onBlur = () => { if (document.activeElement === gRef.current) setGMoved(true); };
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, [google, embedSrc]);
+
   function startPicking() { setGoogle(null); setPicking(true); }
 
   // Try the visitor's location as soon as the map appears.
@@ -107,7 +120,14 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
   const hereStr = `${here.lat.toFixed(6)},${here.lng.toFixed(6)}`;
   const term = google !== null ? GOOGLE_FILTERS[google].query : "";
   const q = term ? `${term} near ${hereStr}` : hereStr;
-  const embedSrc = `https://www.google.com/maps?q=${encodeURIComponent(q)}&ll=${hereStr}&z=14&output=embed`;
+  const GKEY = process.env.NEXT_PUBLIC_GOOGLE_EMBED_KEY || "";
+  const embedSrc = GKEY
+    ? term
+      ? `https://www.google.com/maps/embed/v1/search?key=${GKEY}&q=${encodeURIComponent(term)}&center=${hereStr}&zoom=15`
+      : `https://www.google.com/maps/embed/v1/view?key=${GKEY}&center=${hereStr}&zoom=16`
+    : term
+      ? `https://www.google.com/maps?q=${encodeURIComponent(`${term} near ${hereStr}`)}&ll=${hereStr}&z=15&output=embed`
+      : `https://www.google.com/maps?ll=${hereStr}&z=16&output=embed`;
   const openSrc = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 
   const locating = status === "locating";
@@ -138,15 +158,26 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
             />
           </div>
         ) : (
-          <iframe
-            key={embedSrc}
-            className="hm-fill hm-google"
-            title="Google Map"
-            src={embedSrc}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            allowFullScreen
-          />
+          <>
+            <iframe
+              ref={gRef}
+              key={`${embedSrc}|${gKey}`}
+              className="hm-fill hm-google"
+              title="Google Map"
+              src={embedSrc}
+              loading="lazy"
+              referrerPolicy={GKEY ? "strict-origin-when-cross-origin" : "no-referrer-when-downgrade"}
+              allowFullScreen
+            />
+            {userPos && !gMoved && (
+              <span className="hm-you" aria-label="You are here"><i /><b><Bi bn="আপনি" en="You" sep=" · " /></b></span>
+            )}
+            {userPos && gMoved && (
+              <button type="button" className="hm-recenter" onClick={() => { setGMoved(false); setGKey((k) => k + 1); }}>
+                <LocateFixed size={14} /> <Bi bn="আমার লোকেশনে ফিরুন" en="Back to my location" />
+              </button>
+            )}
+          </>
         )}
 
         {/* ---- filters floating over the map ---- */}
