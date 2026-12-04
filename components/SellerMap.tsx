@@ -151,8 +151,8 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
     map.on("load", () => {
       loaded = true;
       map.addSource("accuracy", { type: "geojson", data: EMPTY_FC });
-      map.addLayer({ id: "accuracy-fill", type: "fill", source: "accuracy", paint: { "fill-color": "#3b82f6", "fill-opacity": 0.12 } });
-      map.addLayer({ id: "accuracy-line", type: "line", source: "accuracy", paint: { "line-color": "#3b82f6", "line-width": 1 } });
+      map.addLayer({ id: "accuracy-fill", type: "fill", source: "accuracy", paint: { "fill-color": "#39ff9a", "fill-opacity": 0.12 } });
+      map.addLayer({ id: "accuracy-line", type: "line", source: "accuracy", paint: { "line-color": "#39ff9a", "line-width": 1 } });
       map.addSource("route", { type: "geojson", data: EMPTY_FC });
       map.addLayer({ id: "route-casing", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#05140c", "line-width": 9, "line-opacity": 0.55 } });
       map.addLayer({ id: "route-line", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#39ff9a", "line-width": 5 } });

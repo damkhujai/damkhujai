@@ -8,7 +8,7 @@ export default function Brand() {
   return (
     <Link className="brand" href="/" aria-label="DESHI MAP home">
       <span className="brand-mark">
-        <Image src="/deshi-map-logo.svg" alt="" width={40} height={40} unoptimized priority />
+        <Image src="/deshi-map-logo.png" alt="" width={46} height={46} unoptimized priority />
       </span>
       <span className="brand-word">
         DESHI<span> MAP</span>

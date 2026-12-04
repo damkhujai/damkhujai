@@ -132,6 +132,9 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
 
   const locating = status === "locating";
   const noLocation = status === "denied" || status === "unsupported" || status === "error";
+  // A fix from Wi-Fi / mobile network / IP can be kilometres off. Never present it as an exact point.
+  const approx = userPos !== null && accuracy !== undefined && accuracy > 1000;
+  const approxKm = accuracy === undefined ? "" : accuracy < 10000 ? (accuracy / 1000).toFixed(1) : String(Math.round(accuracy / 1000));
 
   return (
     <section className="hm" aria-label="দেশি ম্যাপ · Deshi Map">
@@ -170,7 +173,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
               allowFullScreen
             />
             {userPos && !gMoved && (
-              <span className="hm-you" aria-label="You are here"><i /><b><Bi bn="আপনি" en="You" sep=" · " /></b></span>
+              <span className="hm-you" aria-label="You are here"><i /><b>{approx ? <Bi bn="আনুমানিক" en="Approx." sep=" · " /> : <Bi bn="আপনি" en="You" sep=" · " />}</b></span>
             )}
             {userPos && gMoved && (
               <button type="button" className="hm-recenter" onClick={() => { setGMoved(false); setGKey((k) => k + 1); }}>
@@ -253,6 +256,12 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
             </span>
           )}
 
+          {approx && !picking && (
+            <span className="hm-pill warn">
+              <Bi bn={`লোকেশন আনুমানিক (±${approxKm} কিমি)`} en={`Location is approximate (±${approxKm} km)`} />
+              <button type="button" className="hm-mini hm-fix" onClick={startPicking}><Bi bn="ম্যাপে বসান" en="Set on map" /></button>
+            </span>
+          )}
           {picking && (
             <span className="hm-pill warn"><Bi bn="ম্যাপে ট্যাপ করে আপনার অবস্থান বসান" en="Tap the map to set your location" /> <button type="button" className="hm-mini" onClick={() => setPicking(false)}>✕</button></span>
           )}
