@@ -24,3 +24,31 @@ export function accuracyCircle(center: LatLng, radiusM: number, steps = 64) {
 }
 
 export const EMPTY_FC = { type: "FeatureCollection" as const, features: [] };
+
+// ---------- In-app navigation (Mapbox Directions API) ----------
+export type TravelMode = "walking" | "cycling" | "driving";
+export type RouteStep = { instruction: string; distance: number; location: LatLng };
+export type RouteInfo = { coords: [number, number][]; distance: number; duration: number; steps: RouteStep[] };
+
+/** Route from `from` to `to`. Uses the same public Mapbox token as the map. Throws a readable Error on failure. */
+export async function fetchRoute(from: LatLng, to: LatLng, mode: TravelMode, signal?: AbortSignal): Promise<RouteInfo> {
+  if (!MAPBOX_TOKEN) throw new Error("Mapbox token is missing.");
+  const path = `${from.lng},${from.lat};${to.lng},${to.lat}`;
+  const url = `https://api.mapbox.com/directions/v5/mapbox/${mode}/${path}?geometries=geojson&overview=full&steps=true&language=en&access_token=${MAPBOX_TOKEN}`;
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(res.status === 401 ? "Mapbox token rejected." : "Couldn't get directions right now.");
+  const data = await res.json();
+  const r = data.routes?.[0];
+  if (!r) throw new Error("No route found for this travel mode.");
+  type RawStep = { distance: number; maneuver: { instruction: string; location: [number, number] } };
+  return {
+    coords: r.geometry.coordinates as [number, number][],
+    distance: r.distance,
+    duration: r.duration,
+    steps: ((r.legs?.[0]?.steps as RawStep[]) || []).map((s) => ({
+      instruction: s.maneuver.instruction,
+      distance: s.distance,
+      location: { lat: s.maneuver.location[1], lng: s.maneuver.location[0] }
+    }))
+  };
+}

@@ -19,6 +19,14 @@ type Props = {
   onSelect: (id: string) => void;
   /** Called when the visitor taps "Rate & review" on a seller-added shop. */
   onReview?: (id: string) => void;
+  /** Start in-app directions to this seller (replaces the Google Maps link). */
+  onNavigate?: (id: string) => void;
+  /** Route line to draw (lng/lat pairs), or null. */
+  route?: [number, number][] | null;
+  /** Live mode: keep the map centred on the visitor. */
+  follow?: boolean;
+  /** True while directions are open, so the map stops re-fitting and re-centring on its own. */
+  navigating?: boolean;
 };
 
 // Wrapper keeps Mapbox's own positioning transform separate from the rotated pin shape.
@@ -43,7 +51,7 @@ function pinEl(color: string, rating?: number, count?: number): { wrap: HTMLElem
 }
 
 // Built with DOM nodes (not HTML strings) so seller text can never inject markup.
-function popupContent(s: Seller, userPos: LatLng | null, onReview?: () => void): HTMLElement {
+function popupContent(s: Seller, userPos: LatLng | null, onReview?: () => void, onNavigate?: () => void): HTMLElement {
   const root = document.createElement("div");
   root.className = "sm-popup";
   const title = document.createElement("strong");
@@ -67,12 +75,21 @@ function popupContent(s: Seller, userPos: LatLng | null, onReview?: () => void):
   line(s.hours ? `সময় · Hours: ${s.hours}` : undefined);
   line(s.phone ? `ফোন · Phone: ${s.phone}` : undefined);
   if (userPos) line(`আপনার থেকে ${formatDistance(distanceM(userPos, s))} · from you`);
-  const a = document.createElement("a");
-  a.href = directionsUrl(s);
-  a.target = "_blank";
-  a.rel = "noreferrer";
-  a.textContent = "দিকনির্দেশ · Directions ↗";
-  root.appendChild(a);
+  if (onNavigate) {
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "sm-popup-btn";
+    go.textContent = "এখান থেকে যান · Navigate here";
+    go.addEventListener("click", onNavigate);
+    root.appendChild(go);
+  } else {
+    const a = document.createElement("a");
+    a.href = directionsUrl(s);
+    a.target = "_blank";
+    a.rel = "noreferrer";
+    a.textContent = "দিকনির্দেশ · Directions ↗";
+    root.appendChild(a);
+  }
   if (onReview && s.id.startsWith("u-")) {
     const b = document.createElement("button");
     b.type = "button";
@@ -84,7 +101,7 @@ function popupContent(s: Seller, userPos: LatLng | null, onReview?: () => void):
   return root;
 }
 
-export default function SellerMap({ sellers, color, colorOf, controlPos = "top-right", userPos, accuracy, selectedId, onSelect, onReview }: Props) {
+export default function SellerMap({ sellers, color, colorOf, controlPos = "top-right", userPos, accuracy, selectedId, onSelect, onReview, onNavigate, route, follow, navigating }: Props) {
   const elRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const popupRef = useRef<mapboxgl.Popup | null>(null);
@@ -92,6 +109,7 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
   const userMarker = useRef<mapboxgl.Marker | null>(null);
   const onSelectRef = useRef(onSelect);
   const onReviewRef = useRef(onReview);
+  const onNavigateRef = useRef(onNavigate);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const enabled = mapboxEnabled();
@@ -99,7 +117,8 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
   useEffect(() => {
     onSelectRef.current = onSelect;
     onReviewRef.current = onReview;
-  }, [onSelect, onReview]);
+    onNavigateRef.current = onNavigate;
+  }, [onSelect, onReview, onNavigate]);
 
   // Create the map once.
   useEffect(() => {
@@ -121,6 +140,9 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
       map.addSource("accuracy", { type: "geojson", data: EMPTY_FC });
       map.addLayer({ id: "accuracy-fill", type: "fill", source: "accuracy", paint: { "fill-color": "#3b82f6", "fill-opacity": 0.12 } });
       map.addLayer({ id: "accuracy-line", type: "line", source: "accuracy", paint: { "line-color": "#3b82f6", "line-width": 1 } });
+      map.addSource("route", { type: "geojson", data: EMPTY_FC });
+      map.addLayer({ id: "route-casing", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#05140c", "line-width": 9, "line-opacity": 0.55 } });
+      map.addLayer({ id: "route-line", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#39ff9a", "line-width": 5 } });
       setReady(true);
     });
     // Before the map has loaded, an error almost always means a bad token or style URL.
@@ -160,6 +182,7 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
       markers.current.set(s.id, { marker, pin, seller: s });
     }
 
+    if (navigating) return; // directions are open: keep the route in view, don't re-fit to all pins
     const points: [number, number][] = sellers.map((s) => [s.lng, s.lat]);
     if (userPos) points.push([userPos.lng, userPos.lat]);
     if (points.length > 1) {
@@ -171,7 +194,7 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
     } else {
       map.jumpTo({ center: [DHAKA.lng, DHAKA.lat], zoom: 12 });
     }
-  }, [sellers, color, colorOf, userPos, ready]);
+  }, [sellers, color, colorOf, userPos, ready, navigating]);
 
   // "You are here" marker + accuracy circle.
   useEffect(() => {
@@ -196,13 +219,34 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
     const map = mapRef.current;
     if (!ready || !map) return;
     markers.current.forEach(({ pin }, id) => pin.classList.toggle("active", id === selectedId));
+    if (navigating) { popupRef.current?.remove(); return; }
     if (!selectedId) return;
     const entry = markers.current.get(selectedId);
     if (!entry) return;
     const { seller } = entry;
     map.flyTo({ center: [seller.lng, seller.lat], zoom: Math.max(map.getZoom(), 16), duration: 600 });
-    popupRef.current?.setLngLat([seller.lng, seller.lat]).setDOMContent(popupContent(seller, userPos, onReviewRef.current ? () => onReviewRef.current?.(seller.id) : undefined)).addTo(map);
-  }, [selectedId, color, sellers, userPos, ready]);
+    popupRef.current?.setLngLat([seller.lng, seller.lat]).setDOMContent(popupContent(seller, userPos, onReviewRef.current ? () => onReviewRef.current?.(seller.id) : undefined, onNavigateRef.current ? () => onNavigateRef.current?.(seller.id) : undefined)).addTo(map);
+  }, [selectedId, color, sellers, userPos, ready, navigating]);
+
+  // Draw the route and frame it.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const src = map.getSource("route") as mapboxgl.GeoJSONSource | undefined;
+    src?.setData(route && route.length > 1 ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route } } : EMPTY_FC);
+    if (route && route.length > 1) {
+      const b = new mapboxgl.LngLatBounds(route[0], route[0]);
+      route.forEach((p) => b.extend(p));
+      map.fitBounds(b, { padding: { top: 90, bottom: 260, left: 50, right: 50 }, maxZoom: 17, duration: 600 });
+    }
+  }, [route, ready]);
+
+  // Live mode: keep the visitor in the middle of the map.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !follow || !userPos) return;
+    map.easeTo({ center: [userPos.lng, userPos.lat], zoom: 17, duration: 700 });
+  }, [follow, userPos, ready]);
 
   if (!enabled) {
     return (

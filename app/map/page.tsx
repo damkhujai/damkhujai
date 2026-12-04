@@ -8,8 +8,9 @@ import Brand from "@/components/Brand";
 import Bi from "@/components/Bi";
 import AccountMenu from "@/components/AccountMenu";
 import ReviewModal from "@/components/ReviewModal";
+import NavPanel from "@/components/NavPanel";
 import { isReviewable, useSellers } from "@/lib/useSellers";
-import { CATEGORIES, directionsUrl, priceSign, distanceM, formatDistance, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
+import { CATEGORIES, priceSign, distanceM, formatDistance, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
 
 // The map library touches `window`, so it only loads in the browser.
 const SellerMap = dynamic(() => import("@/components/SellerMap"), {
@@ -36,6 +37,10 @@ export default function MapPage() {
   const [radius, setRadius] = useState<number>(Infinity);
   const { sellers: allSellers, reload } = useSellers();
   const [reviewing, setReviewing] = useState<Seller | null>(null);
+  const [dest, setDest] = useState<Seller | null>(null);
+  const [routeCoords, setRouteCoords] = useState<[number, number][] | null>(null);
+  const [follow, setFollow] = useState(false);
+  const endNav = () => { setDest(null); setRouteCoords(null); setFollow(false); };
 
   const sellersIn = (c: CategoryId) => allSellers.filter((s) => s.category === c);
 
@@ -48,6 +53,7 @@ export default function MapPage() {
   function pick(id: CategoryId) {
     setCategory(id);
     setSelectedId(null);
+    endNav();
     window.history.replaceState(null, "", `/map?c=${id}`);
   }
 
@@ -143,7 +149,16 @@ export default function MapPage() {
         )}
 
         <div className="sm-layout">
-          <SellerMap sellers={mapSellers} color={active.color} userPos={userPos} accuracy={accuracy} selectedId={selectedId} onSelect={setSelectedId} onReview={(id) => { const x = allSellers.find((v) => v.id === id); if (x && isReviewable(x)) setReviewing(x); }} />
+          <div style={{ position: "relative" }}>
+            <SellerMap sellers={mapSellers} color={active.color} userPos={userPos} accuracy={accuracy} selectedId={selectedId} onSelect={setSelectedId} route={routeCoords} follow={follow} navigating={dest !== null}
+              onNavigate={(id) => { const x = allSellers.find((v) => v.id === id); if (x) { setSelectedId(null); setDest(x); } }}
+              onReview={(id) => { const x = allSellers.find((v) => v.id === id); if (x && isReviewable(x)) setReviewing(x); }} />
+            {dest && (
+              <NavPanel key={dest.id} dest={dest} userPos={userPos}
+                onUserPos={(p, acc) => { setUserPos(p); setAccuracy(acc); setStatus("found"); }}
+                onRoute={setRouteCoords} onFollow={setFollow} onClose={endNav} />
+            )}
+          </div>
 
           <aside className="sm-list" aria-label={`${active.label} list`}>
             <div className="sm-list-head">
@@ -169,9 +184,9 @@ export default function MapPage() {
                   </button>
                   <div className="sm-item-side">
                     {d !== null && <b>{formatDistance(d)}</b>}
-                    <a href={directionsUrl(s)} target="_blank" rel="noreferrer" aria-label={`Directions to ${s.name}`}>
+                    <button type="button" className="sm-go" aria-label={`Navigate to ${s.name}`} onClick={() => { setSelectedId(null); setDest(s); }}>
                       <Navigation size={12} /> <Bi bn="যান" en="Go" />
-                    </a>
+                    </button>
                     {isReviewable(s) && <button type="button" className="sm-rate-btn" onClick={() => setReviewing(s)}><Star size={12} /> <Bi bn="রেটিং" en="Rate" /></button>}
                   </div>
                 </div>

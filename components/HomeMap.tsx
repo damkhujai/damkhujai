@@ -6,6 +6,7 @@ import { ExternalLink, Loader2, LocateFixed } from "lucide-react";
 import Bi from "@/components/Bi";
 import { CATEGORIES, distanceM, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
 import ReviewModal from "@/components/ReviewModal";
+import NavPanel from "@/components/NavPanel";
 import { isReviewable, useSellers } from "@/lib/useSellers";
 
 // Mapbox touches `window`, so it only loads in the browser.
@@ -35,6 +36,9 @@ type Locate = "idle" | "locating" | "found" | "denied" | "unsupported" | "error"
 
 export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: string) => void }) {
   const { sellers: allSellers, reload } = useSellers();
+  const [dest, setDest] = useState<Seller | null>(null);
+  const [routeCoords, setRouteCoords] = useState<[number, number][] | null>(null);
+  const [follow, setFollow] = useState(false);
   const [radius, setRadius] = useState<number>(Infinity);
   const [reviewing, setReviewing] = useState<Seller | null>(null);
 
@@ -81,6 +85,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
     setCat((cur) => (cur === id ? null : id)); // tap again to go back to "all"
   }
   function pickGoogle(i: number) {
+    setDest(null); setRouteCoords(null); setFollow(false);
     setGoogle((cur) => (cur === i ? null : i)); // tap again to return to our own map
     setSelectedId(null);
   }
@@ -111,6 +116,10 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
               accuracy={accuracy}
               selectedId={selectedId}
               onSelect={setSelectedId}
+              route={routeCoords}
+              follow={follow}
+              navigating={dest !== null}
+              onNavigate={(id) => { const x = allSellers.find((v) => v.id === id); if (x) { setSelectedId(null); setDest(x); } }}
               onReview={(id) => { const s = allSellers.find((x) => x.id === id); if (s && isReviewable(s)) setReviewing(s); }}
             />
           </div>
@@ -159,8 +168,20 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
           </div>
         </div>
 
+        {google === null && dest && (
+          <NavPanel
+            key={dest.id}
+            dest={dest}
+            userPos={userPos}
+            onUserPos={(p, acc) => { setUserPos(p); setAccuracy(acc); setStatus("found"); }}
+            onRoute={setRouteCoords}
+            onFollow={setFollow}
+            onClose={() => { setDest(null); setRouteCoords(null); setFollow(false); }}
+          />
+        )}
+
         {/* ---- small status bar at the bottom of the map ---- */}
-        <div className="hm-bottom">
+        {!dest && <div className="hm-bottom">
           <button type="button" className="hm-locate" onClick={locate} disabled={locating}>
             {locating ? <Loader2 size={15} className="spin" /> : <LocateFixed size={15} />}
             <Bi bn="আমার লোকেশন" en="My location" />
@@ -191,7 +212,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
               <Bi bn="লোকেশন বন্ধ — ঢাকা দেখানো হচ্ছে" en="Location off — showing Dhaka" />
             </span>
           )}
-        </div>
+        </div>}
       </div>
       <ReviewModal seller={reviewing} onClose={() => setReviewing(null)} onChanged={reload} />
     </section>
