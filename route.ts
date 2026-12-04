@@ -90,7 +90,7 @@ async function callGemini(model: string, key: string, prompt: string, withThinki
 // Open /api/search in your browser to confirm this version is deployed and keys are present.
 export async function GET() {
   return NextResponse.json({
-    version: "2026-12-04-v3",
+    version: "2026-12-04-v4",
     tavilyKeySet: Boolean(process.env.TAVILY_API_KEY),
     geminiKeySet: Boolean(process.env.GEMINI_API_KEY),
     modelsTried: modelCandidates()
@@ -200,35 +200,53 @@ Rules:
 Evidence:
 ${JSON.stringify(evidence)}`;
 
-    let geminiResponse: Response | null = null;
+    let modelText = "";
     let lastStatus = 0;
     let lastDetail = "";
+    let lastEmptyReason = "";
     const startedAt = Date.now();
-    for (const candidate of modelCandidates()) {
-      if (Date.now() - startedAt > 30000) break;
+    outer: for (const candidate of modelCandidates()) {
       for (const withThinking of [true, false]) {
+        if (Date.now() - startedAt > 35000) break outer;
         try {
           const res = await callGemini(candidate, geminiKey, prompt, withThinking);
-          if (res.ok) {
-            geminiResponse = res;
-            break;
+          if (!res.ok) {
+            lastStatus = res.status;
+            lastDetail = await res.text().catch(() => "");
+            console.error(`Gemini ${candidate} (thinking=${withThinking}) failed:`, res.status, lastDetail.slice(0, 500));
+            // 400 may just mean this model rejects thinkingConfig -> retry without it.
+            if (res.status !== 400) break;
+            continue;
           }
-          lastStatus = res.status;
-          lastDetail = await res.text().catch(() => "");
-          console.error(`Gemini ${candidate} (thinking=${withThinking}) failed:`, res.status, lastDetail.slice(0, 500));
-          // 400 may just mean this model rejects thinkingConfig -> retry without it.
-          // Anything other than 400 means this model itself is the problem -> next model.
-          if (res.status !== 400) break;
+          const data = await res.json();
+          const text = (data.candidates?.[0]?.content?.parts ?? [])
+            .map((part: { text?: string; thought?: boolean }) => (part.thought ? "" : part.text || ""))
+            .join("")
+            .trim();
+          if (text) {
+            modelText = text;
+            break outer;
+          }
+          // 200 OK but no text: record why (blocked, token limit, etc.) and try the next config/model.
+          lastEmptyReason = data.promptFeedback?.blockReason
+            ? `blocked: ${data.promptFeedback.blockReason}`
+            : `finishReason: ${data.candidates?.[0]?.finishReason ?? "none"}`;
+          console.error(`Gemini ${candidate} (thinking=${withThinking}) returned empty:`, lastEmptyReason, JSON.stringify(data).slice(0, 500));
         } catch (err) {
           console.error(`Gemini ${candidate} request error:`, err);
           lastDetail = String(err);
           break;
         }
       }
-      if (geminiResponse) break;
     }
 
-    if (!geminiResponse) {
+    if (!modelText) {
+      if (lastEmptyReason && !lastStatus) {
+        return NextResponse.json(
+          { message: `The AI returned an empty analysis (${lastEmptyReason}). Please try again or rephrase your search.` },
+          { status: 502 }
+        );
+      }
       const hint =
         lastStatus === 400 || lastStatus === 403
           ? "Check that GEMINI_API_KEY is valid and has access to the model."
@@ -236,20 +254,13 @@ ${JSON.stringify(evidence)}`;
             ? "The model name was not found. Remove GEMINI_MODEL or set it to e.g. gemini-2.5-flash."
             : lastStatus === 429
               ? "Gemini rate limit/quota reached. Wait a minute or check your quota."
-              : "The AI service did not respond in time.";
+              : lastEmptyReason
+                ? `Last response was empty (${lastEmptyReason}).`
+                : "The AI service did not respond in time.";
       return NextResponse.json(
         { message: `The AI analysis service could not complete this search. ${hint}` },
         { status: 502 }
       );
-    }
-
-    const geminiData = await geminiResponse.json();
-    const modelText = geminiData.candidates?.[0]?.content?.parts
-      ?.map((part: { text?: string }) => part.text || "")
-      .join("");
-
-    if (!modelText) {
-      return NextResponse.json({ message: "The AI returned an empty analysis. Please try again." }, { status: 502 });
     }
 
     let parsed: { results?: RankedItem[]; message?: string };
