@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-export const TAGLINE = "মামা, আর কম হবে না?";
+export const TAGLINE = "Bhai, Ashepashe kothao ache naki?";
 
 /** Compact brand: small logo + name + tagline. Used in every page header. */
 export default function Brand() {
@@ -12,7 +12,7 @@ export default function Brand() {
       </span>
       <span className="brand-word">
         DESHI<span> MAP</span>
-        <small className="bn" lang="bn">{TAGLINE}</small>
+        <small>{TAGLINE}</small>
       </span>
     </Link>
   );

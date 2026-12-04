@@ -10,9 +10,9 @@ const notoBengali = Noto_Sans_Bengali({ subsets: ["bengali", "latin"], weight: [
 const description = "দেশি ম্যাপ — স্ট্রিট ফুড, থ্রিফটিং শপ আর আশপাশের সবকিছু এক ম্যাপে। Street food, thrifting shops and everyday places across Bangladesh on one map.";
 
 export const metadata: Metadata = {
-  title: { default: "DESHI MAP — মামা, আর কম হবে না?", template: "%s · DESHI MAP" },
+  title: { default: "DESHI MAP — Bhai, Ashepashe kothao ache naki?", template: "%s · DESHI MAP" },
   description,
-  openGraph: { title: "DESHI MAP — মামা, আর কম হবে না?", description, type: "website", locale: "bn_BD" },
+  openGraph: { title: "DESHI MAP — Bhai, Ashepashe kothao ache naki?", description, type: "website", locale: "bn_BD" },
   robots: { index: true, follow: true }
 };
 

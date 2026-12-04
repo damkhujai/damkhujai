@@ -334,18 +334,33 @@ a.nav-cta:hover,a.primary-cta:hover,.search-button:hover:not(:disabled),.search-
 
 
 /* Sub-type filter row: one compact scrolling line; "আরও দেখুন" opens the full list */
-.sub-row{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;pointer-events:auto;padding-bottom:1px}
-.sub-row::-webkit-scrollbar{display:none}
-.sub-row.open{flex-wrap:wrap;max-height:104px;overflow-y:auto;overflow-x:hidden}
+.sub-row{display:flex;gap:5px;flex-wrap:wrap;pointer-events:auto}
+.sub-row.open{max-height:112px;overflow-y:auto}
 .sub-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;border:1px solid color-mix(in srgb,var(--c,#39ff9a) 45%,transparent);background:rgba(16,25,20,.92);color:#e6efe8;border-radius:16px;padding:3px 10px 3px 6px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;backdrop-filter:blur(6px)}
 .sub-chip:hover{border-color:var(--c)}
 .sub-chip.active{background:color-mix(in srgb,var(--c) 24%,#101914);border-color:var(--c);color:#fff}
 .sub-chip.sub-more{--c:#39ff9a;padding:5px 10px;border-style:dashed;color:#b7ffe8}
 .sm-sub{margin:0 0 14px}
-.sm-sub.sub-row{flex-wrap:wrap;overflow:visible;max-height:none}
+.sm-sub.sub-row{max-height:none}
 .hm-overlay{padding:10px 10px 28px;gap:6px}
 .hm-chip{padding:5px 11px;font-size:12px}
 .hm-google-row{justify-content:flex-start}
 .sm-pin-art{display:block;width:36px;height:39px;transform-origin:50% 100%;transition:transform .15s;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
 .sm-pin-art svg{display:block;width:100%;height:100%}
 .sm-pin-art.active{transform:scale(1.25)}
+
+/* everything visible without sideways scrolling */
+.hm-google-row{flex-wrap:wrap;overflow:visible;gap:5px}
+.hm-row.hm-google-row{justify-content:flex-start}
+@media(max-width:560px){
+  .sub-chip{font-size:11px;padding:2px 8px 2px 4px;gap:3px}
+  .sub-chip.sub-more{padding:4px 8px}
+  .hm-chip{padding:4px 9px;font-size:11px}
+  .hm-overlay{padding:8px 8px 22px;gap:5px}
+}
+
+/* admin: inline shop editor */
+.admin-edit{display:flex;flex-direction:column;gap:8px}
+.admin-edit label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.admin-edit input,.admin-edit select,.admin-edit textarea{background:#0b140f;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font:inherit;font-size:13px}
+.admin-latlng{display:grid;grid-template-columns:1fr 1fr;gap:8px}

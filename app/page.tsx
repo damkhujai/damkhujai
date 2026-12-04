@@ -5,10 +5,11 @@ import AccountMenu from "@/components/AccountMenu";
 import Bi from "@/components/Bi";
 import Brand from "@/components/Brand";
 import HomeMap from "@/components/HomeMap";
-import SearchSection from "@/components/SearchSection";
+// Search is switched off for now. To bring it back, uncomment this import and the <SearchSection /> below.
+// import SearchSection from "@/components/SearchSection";
 
 export default function Home() {
-  const [location, setLocation] = useState("Dhaka, Bangladesh");
+  const [, setLocation] = useState("Dhaka, Bangladesh");
 
   return (
     <main className="site-shell">
@@ -23,8 +24,8 @@ export default function Home() {
         <HomeMap onLocationFound={setLocation} />
       </div>
 
-      {/* search box (Tavily + Gemini) and its results */}
-      <SearchSection location={location} onLocationChange={setLocation} />
+      {/* search box (Tavily + Gemini) — hidden for now; the component and /api/search are untouched */}
+      {/* <SearchSection location={location} onLocationChange={setLocation} /> */}
 
       <footer className="site-footer">
         <div className="wrap footer-inner">
