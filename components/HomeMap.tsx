@@ -191,7 +191,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
                 aria-pressed={google === i}
                 onClick={() => pickGoogle(i)}
               >
-                <Bi bn={f.bn} en={f.en} sep=" " />
+                <span className="bn" lang="bn">{f.bn}</span>
               </button>
             ))}
           </div>

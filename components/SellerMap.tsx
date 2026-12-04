@@ -1,6 +1,6 @@
 "use client";
 
-import { pinSvg } from "@/components/SubIcon";
+import { genericPinSvg, pinSvg } from "@/components/SubIcon";
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -41,7 +41,7 @@ function pinEl(color: string, rating?: number, count?: number, sub?: string): { 
   wrap.style.height = "38px";
   wrap.style.cursor = "pointer";
   const pin = document.createElement("span");
-  const art = sub ? pinSvg(sub) : "";
+  const art = sub ? pinSvg(sub) : genericPinSvg(color);
   if (art) {
     // Vendor-type artwork (static markup from lib/subtypes.ts).
     wrap.style.width = "36px";
