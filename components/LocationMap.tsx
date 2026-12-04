@@ -40,7 +40,7 @@ export default function LocationMap({ onLocationFound }: { onLocationFound?: (te
         onLocationFound?.(`${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}`);
       },
       () => setStatus("denied"),
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   }, [onLocationFound]);
 

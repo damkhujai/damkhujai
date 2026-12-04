@@ -38,7 +38,7 @@ export default function QueryMap({ query, height, title }: Props) {
           setMsg("Couldn't find this location on the map.");
           return;
         }
-        new mapboxgl.Marker({ color: "#39ff9a" }).setLngLat(c).addTo(map);
+        new mapboxgl.Marker({ color: "#0a7a3e" }).setLngLat(c).addTo(map);
         map.jumpTo({ center: c, zoom: 14 });
       } catch (e) {
         if ((e as Error).name !== "AbortError") setMsg("Couldn't load this location.");

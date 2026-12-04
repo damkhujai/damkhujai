@@ -5,7 +5,7 @@ import type { LatLng } from "@/lib/sellers";
 export const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || "";
 
 // Optional: any Mapbox style URL, e.g. mapbox://styles/mapbox/light-v11 or dark-v11 or satellite-streets-v12.
-export const MAPBOX_STYLE = process.env.NEXT_PUBLIC_MAPBOX_STYLE || "mapbox://styles/mapbox/dark-v11";
+export const MAPBOX_STYLE = process.env.NEXT_PUBLIC_MAPBOX_STYLE || "mapbox://styles/mapbox/streets-v12";
 
 export const mapboxEnabled = () => Boolean(MAPBOX_TOKEN);
 

@@ -18,24 +18,42 @@ const once = (opts: PositionOptions) =>
   );
 
 /**
- * Current position with a fallback: first precise GPS (8 s), then a coarse fix from Wi-Fi / mobile network (15 s).
- * Laptops and some phones have no GPS fix indoors, so the second try is what usually makes it work.
+ * Best-available position. Never reuses a cached fix (maximumAge 0) and keeps listening for up to ~12 s so the
+ * GPS can settle: resolves as soon as accuracy is <= 50 m, otherwise with the most accurate fix seen.
+ * Only if high-accuracy gives nothing at all do we fall back to a coarse Wi-Fi / network fix.
  */
 export async function getPosition(): Promise<GeoFix> {
   if (typeof navigator === "undefined" || !navigator.geolocation) throw new GeoError("unsupported");
   if (!window.isSecureContext) throw new GeoError("insecure");
   try {
-    return await once({ enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 });
+    return await precise(12000, 50);
   } catch (e) {
-    if ((e as GeolocationPositionError).code === 1) throw new GeoError("denied");
+    if (e instanceof GeoError && e.kind === "denied") throw e;
   }
   try {
-    return await once({ enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+    return await once({ enableHighAccuracy: false, timeout: 15000, maximumAge: 0 });
   } catch (e) {
     const code = (e as GeolocationPositionError).code;
     throw new GeoError(code === 1 ? "denied" : code === 3 ? "timeout" : "unavailable");
   }
 }
+
+const precise = (windowMs: number, goodEnoughM: number) =>
+  new Promise<GeoFix>((resolve, reject) => {
+    let best: GeoFix | null = null;
+    let done = false;
+    const finish = (fn: () => void) => { if (done) return; done = true; clearTimeout(timer); navigator.geolocation.clearWatch(id); fn(); };
+    const id = navigator.geolocation.watchPosition(
+      ({ coords }) => {
+        const fix = { pos: { lat: coords.latitude, lng: coords.longitude }, accuracy: coords.accuracy };
+        if (!best || fix.accuracy < best.accuracy) best = fix;
+        if (fix.accuracy <= goodEnoughM) finish(() => resolve(fix));
+      },
+      (err) => { if (err.code === 1) finish(() => reject(new GeoError("denied"))); else if (!best) finish(() => reject(new GeoError("unavailable"))); },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: windowMs }
+    );
+    const timer = setTimeout(() => finish(() => (best ? resolve(best) : reject(new GeoError("timeout")))), windowMs);
+  });
 
 /** Facebook / Messenger / Instagram in-app browsers usually block location. */
 export const inAppBrowser = () => typeof navigator !== "undefined" && /FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\//i.test(navigator.userAgent);

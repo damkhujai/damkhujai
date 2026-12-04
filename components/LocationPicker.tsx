@@ -36,7 +36,7 @@ export default function LocationPicker({ value, onChange }: Props) {
     const map = mapRef.current;
     if (!map) return;
     if (!markerRef.current) {
-      const m = new mapboxgl.Marker({ draggable: true, color: "#39ff9a" }).setLngLat([pos.lng, pos.lat]).addTo(map);
+      const m = new mapboxgl.Marker({ draggable: true, color: "#0a7a3e" }).setLngLat([pos.lng, pos.lat]).addTo(map);
       m.on("dragend", () => {
         const p = m.getLngLat();
         onChangeRef.current({ lat: p.lat, lng: p.lng });
