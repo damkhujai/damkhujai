@@ -81,10 +81,20 @@ async function callGemini(model: string, key: string, prompt: string, withThinki
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig }),
-      signal: AbortSignal.timeout(40000),
+      signal: AbortSignal.timeout(22000),
       cache: "no-store"
     }
   );
+}
+
+// Open /api/search in your browser to confirm this version is deployed and keys are present.
+export async function GET() {
+  return NextResponse.json({
+    version: "2026-12-04-v2",
+    tavilyKeySet: Boolean(process.env.TAVILY_API_KEY),
+    geminiKeySet: Boolean(process.env.GEMINI_API_KEY),
+    modelsTried: modelCandidates()
+  });
 }
 
 export async function POST(request: Request) {
@@ -123,7 +133,7 @@ export async function POST(request: Request) {
         include_answer: false,
         include_raw_content: false
       }),
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(15000),
       cache: "no-store"
     });
 
@@ -193,7 +203,9 @@ ${JSON.stringify(evidence)}`;
     let geminiResponse: Response | null = null;
     let lastStatus = 0;
     let lastDetail = "";
+    const startedAt = Date.now();
     for (const candidate of modelCandidates()) {
+      if (Date.now() - startedAt > 30000) break;
       for (const withThinking of [true, false]) {
         try {
           const res = await callGemini(candidate, geminiKey, prompt, withThinking);
