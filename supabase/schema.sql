@@ -1,0 +1,34 @@
+-- Run once in Supabase → SQL Editor.
+create table public.admins (email text primary key);
+insert into public.admins (email) values ('mail.sranik@gmail.com');
+
+create table public.shops (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  owner_email text,
+  name text not null check (char_length(name) between 2 and 100),
+  category text not null check (category in ('food-court','thrifting','others')),
+  lat double precision not null check (lat between 20.5 and 26.8),
+  lng double precision not null check (lng between 88.0 and 92.8),
+  area text, address text, description text, hours text, phone text,
+  tags text[],
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  admin_note text,
+  created_at timestamptz not null default now()
+);
+
+create function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.admins where lower(email) = lower(coalesce(auth.jwt() ->> 'email','')))
+$$;
+
+alter table public.admins enable row level security;
+alter table public.shops enable row level security;
+
+create policy "admin reads own row" on public.admins for select using (lower(email) = lower(coalesce(auth.jwt() ->> 'email','')));
+
+create policy "anyone reads approved" on public.shops for select using (status = 'approved');
+create policy "owner reads own" on public.shops for select using (owner_id = auth.uid());
+create policy "owner submits pending" on public.shops for insert with check (owner_id = auth.uid() and status = 'pending');
+create policy "owner deletes own" on public.shops for delete using (owner_id = auth.uid());
+create policy "admin full access" on public.shops for all using (public.is_admin()) with check (public.is_admin());

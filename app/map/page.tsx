@@ -5,7 +5,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, Loader2, LocateFixed, MapPin, Navigation } from "lucide-react";
 import Brand from "@/components/Brand";
-import { CATEGORIES, directionsUrl, distanceM, formatDistance, sellersIn, type CategoryId, type LatLng } from "@/lib/sellers";
+import { ALL_SELLERS, CATEGORIES, directionsUrl, distanceM, formatDistance, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
+import { sb, supabaseReady, type Shop } from "@/lib/supabase";
 
 // Leaflet touches `window`, so it must only load in the browser.
 const SellerMap = dynamic(() => import("@/components/SellerMap"), {
@@ -29,6 +30,20 @@ export default function MapPage() {
   const [accuracy, setAccuracy] = useState<number | undefined>();
   const [status, setStatus] = useState<Locate>("idle");
   const [radius, setRadius] = useState<number>(Infinity);
+  const [approved, setApproved] = useState<Seller[]>([]);
+
+  // Shops approved by the admin (Supabase) are added to the hand-picked list.
+  useEffect(() => {
+    if (!supabaseReady()) return;
+    sb().from("shops").select("*").eq("status", "approved").then(({ data }) => {
+      setApproved(((data as Shop[]) || []).map((s) => ({
+        id: `u-${s.id}`, name: s.name, category: s.category, lat: s.lat, lng: s.lng,
+        area: s.area ?? undefined, address: s.address ?? undefined, description: s.description ?? undefined,
+        hours: s.hours ?? undefined, phone: s.phone ?? undefined, tags: s.tags?.length ? s.tags : undefined
+      })));
+    });
+  }, []);
+  const sellersIn = (c: CategoryId) => [...ALL_SELLERS, ...approved].filter((s) => s.category === c);
 
   // Allow deep links such as /map?c=thrifting
   useEffect(() => {
@@ -58,7 +73,7 @@ export default function MapPage() {
   }
 
   const active = CATEGORIES.find((c) => c.id === category)!;
-  const inCategory = useMemo(() => sellersIn(category), [category]);
+  const inCategory = useMemo(() => sellersIn(category), [category, approved]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Only this category's sellers, sorted by distance when we know where the visitor is.
   const visible = useMemo(() => {
@@ -81,7 +96,7 @@ export default function MapPage() {
     <main className="site-shell">
       <header className="site-nav wrap">
         <Brand />
-        <Link className="nav-cta" href="/">Home <ArrowLeft size={14} /></Link>
+        <div style={{ display: "flex", gap: 10 }}><Link className="nav-cta" href="/seller">Sell on the map</Link><Link className="nav-cta" href="/">Home <ArrowLeft size={14} /></Link></div>
       </header>
 
       <section className="page-main wrap">

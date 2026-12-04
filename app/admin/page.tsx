@@ -1,0 +1,92 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Check, Trash2, X } from "lucide-react";
+import Brand from "@/components/Brand";
+import AuthBox, { useUser } from "@/components/AuthBox";
+import { CATEGORIES } from "@/lib/sellers";
+import { sb, supabaseReady, type Shop } from "@/lib/supabase";
+
+export default function AdminPage() {
+  const user = useUser();
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [shops, setShops] = useState<Shop[]>([]);
+  const [tab, setTab] = useState<Shop["status"]>("pending");
+  const [notes, setNotes] = useState<Record<string, string>>({});
+
+  const load = useCallback(async () => {
+    const { data } = await sb().from("shops").select("*").order("created_at", { ascending: false });
+    setShops((data as Shop[]) || []);
+  }, []);
+
+  useEffect(() => {
+    if (!user) return setIsAdmin(null);
+    sb().from("admins").select("email").then(({ data }) => {
+      const ok = Boolean(data && data.length);
+      setIsAdmin(ok);
+      if (ok) load();
+    });
+  }, [user, load]);
+
+  async function decide(id: string, status: Shop["status"]) {
+    await sb().from("shops").update({ status, admin_note: notes[id]?.trim() || null }).eq("id", id);
+    load();
+  }
+  async function remove(id: string) {
+    if (confirm("Delete this shop permanently?")) { await sb().from("shops").delete().eq("id", id); load(); }
+  }
+
+  const list = shops.filter((s) => s.status === tab);
+  const count = (st: Shop["status"]) => shops.filter((s) => s.status === st).length;
+
+  return (
+    <main className="site-shell">
+      <header className="site-nav wrap">
+        <Brand />
+        <Link className="nav-cta" href="/map">Maps <ArrowLeft size={14} /></Link>
+      </header>
+      <section className="page-main wrap">
+        <div className="page-heading"><div>
+          <div className="section-kicker">ADMIN</div>
+          <h1>Shop applications</h1>
+        </div>{user && <button className="auth-switch" onClick={() => sb().auth.signOut()}>Log out ({user.email})</button>}</div>
+
+        {!supabaseReady() && <div className="inline-error">Supabase is not configured yet.</div>}
+        {user === undefined && <div className="loading-state">Loading…</div>}
+        {user === null && <AuthBox allowSignup={false} title="Admin log in" />}
+        {user && isAdmin === false && <div className="inline-error">This account is not an admin.</div>}
+
+        {user && isAdmin && (
+          <>
+            <div className="sort-row">
+              {(["pending", "approved", "rejected"] as const).map((st) => (
+                <button key={st} className={tab === st ? "active" : ""} onClick={() => setTab(st)}>{st} ({count(st)})</button>
+              ))}
+            </div>
+            {list.length === 0 && <p className="detail-muted">No {tab} shops.</p>}
+            <div className="results-grid">
+              {list.map((s) => (
+                <div className="result-card" key={s.id}>
+                  <h3>{s.name}</h3>
+                  <p className="result-description">{CATEGORIES.find((c) => c.id === s.category)?.label} · {[s.area, s.address].filter(Boolean).join(", ")}</p>
+                  {s.description && <p className="explanation">{s.description}</p>}
+                  <p className="detail-muted">
+                    {s.hours && <>🕒 {s.hours} · </>}{s.phone && <>📞 {s.phone} · </>}Owner: {s.owner_email}<br />
+                    <a className="source-link" href={`https://www.google.com/maps?q=${s.lat},${s.lng}`} target="_blank" rel="noreferrer">View pin ({s.lat}, {s.lng})</a>
+                  </p>
+                  <input className="note-input" placeholder="Note to seller (optional)" value={notes[s.id] ?? s.admin_note ?? ""} onChange={(e) => setNotes({ ...notes, [s.id]: e.target.value })} />
+                  <div className="card-actions">
+                    {s.status !== "approved" && <button className="primary-cta" onClick={() => decide(s.id, "approved")}><Check size={14} /> Approve</button>}
+                    {s.status !== "rejected" && <button className="detail-link" onClick={() => decide(s.id, "rejected")}><X size={14} /> Reject</button>}
+                    <button className="icon-btn" aria-label="Delete" onClick={() => remove(s.id)}><Trash2 size={14} /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+    </main>
+  );
+}

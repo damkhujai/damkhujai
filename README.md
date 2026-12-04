@@ -84,10 +84,11 @@ Edit `data/sellers.json` (in GitHub: open the file → pencil icon → commit). 
 - Get `lat`/`lng`: in Google Maps right-click the spot and click the coordinates to copy (first number = lat, second = lng).
 - Delete the `SAMPLE` entries once you add real ones.
 
-## Accounts and admin
+## Seller accounts, applications and admin (Supabase)
 
-Add these in Vercel → Settings → Environment Variables, then redeploy:
+1. Create a project at supabase.com and run `supabase/schema.sql` in the SQL Editor.
+2. In Vercel add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Supabase → Project Settings → API), then redeploy.
+3. Keep Authentication → Providers → Email → **Confirm email ON**.
+4. Admin: open `/seller`, sign up as `mail.sranik@gmail.com` with your chosen password and confirm the email. Then use `/admin`. Admins are the emails in the `admins` table.
 
-- `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (or the `KV_REST_API_*` names)
-- `SESSION_SECRET`: random string, 16+ characters
-- `ADMIN_EMAIL` / `ADMIN_PASSWORD`: the admin login. Keep these in Vercel only, never in the repo.
+Sellers sign up at `/seller` and submit shops (status `pending`). The admin approves or rejects them at `/admin`; approved shops show on `/map`. Security is enforced by Row Level Security in the database, not by the pages.
