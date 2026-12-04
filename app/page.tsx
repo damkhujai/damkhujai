@@ -1,76 +1,73 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { ArrowRight, ArrowUpRight, BadgeCheck, Globe2, Github, MapPin, MessageCircle, Search, Sparkles, Zap } from "lucide-react";
-import ResultCard from "@/components/ResultCard";
-import { searchProducts, type SearchResult } from "@/lib/api";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Globe2, MapPin, MessageCircle, Search, Sparkles, Zap, ShieldCheck, MapPinned, Tag } from "lucide-react";
+import { useRouter } from "next/navigation";
 
-const suggestions = ["Pizza", "Budget smartphone", "Laptop for students", "Wireless earbuds"];
+const suggestions = ["Smartphone under ৳20,000", "Laptop for students", "Wireless earbuds", "Refrigerator"];
 
 export default function Home() {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [location, setLocation] = useState("Dhaka, Bangladesh");
-  const [results, setResults] = useState<SearchResult[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [searched, setSearched] = useState(false);
+  const [locating, setLocating] = useState(false);
 
-  async function handleSearch(event: FormEvent<HTMLFormElement>) {
+  function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!query.trim() || loading) return;
-    setLoading(true);
-    setError("");
-    setSearched(true);
-    setResults([]);
-    try {
-      const data = await searchProducts(query.trim(), location.trim());
-      setResults(data.results || []);
-      if (!data.results?.length) setError(data.message || "No matches found yet. Try a more specific search.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+    if (!query.trim()) return;
+    router.push(`/search?q=${encodeURIComponent(query.trim())}&location=${encodeURIComponent(location.trim() || "Bangladesh")}`);
+  }
+
+  function useLocation() {
+    if (!navigator.geolocation) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => { setLocation(`${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`); setLocating(false); },
+      () => { setLocating(false); setLocation("Dhaka, Bangladesh"); },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   }
 
   return (
-    <main>
-      <nav className="nav wrap">
-        <a className="brand" href="#" aria-label="DAMKHUJ AI home"><img className="brand-logo" src="/damkhuj-ai-logo.svg" alt="" /><span>DAMKHUJ<span className="brand-ai"> AI</span><small>Bhai, Last koto rakhben?</small></span></a>
-        <div className="nav-right"><span className="status-dot" /> Built for smarter spending <a href="#how-it-works">How it works <ArrowUpRight size={14} /></a></div>
-      </nav>
+    <main className="site-shell">
+      <header className="site-nav wrap">
+        <a className="brand" href="/" aria-label="DAMKHUJ AI home"><span className="brand-mark"><img src="/damkhuj-ai-logo.svg" alt="" /></span><span className="brand-word">DAMKHUJ<span> AI</span><small>Bhai, Last koto rakhben?</small></span></a>
+        <nav className="nav-links"><a href="/">Home</a><a href="#how-it-works">How It Works</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+        <a className="nav-cta" href="#search">Start Searching <ArrowUpRight size={15}/></a>
+      </header>
 
-      <section className="hero wrap">
-        <div className="eyebrow"><Sparkles size={14} /> YOUR AI-POWERED VALUE FINDER</div>
-        <h1>Don&apos;t just find it.<br /><span>Find the best value.</span></h1>
-        <p className="hero-copy">One search. A clearer picture. We scan public information, compare real-world feedback, and help you make a smarter buying decision.</p>
-
-        <form className="search-panel" onSubmit={handleSearch}>
-          <div className="search-input-wrap"><Search size={21} /><input aria-label="What are you looking for?" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="What are you looking for? Try “best pizza under ৳500”" /></div>
-          <div className="search-divider" />
-          <div className="location-input"><MapPin size={17} /><input aria-label="Location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Location" /></div>
-          <button className="search-button" type="submit" disabled={!query.trim() || loading}>{loading ? <span className="spinner" /> : <>Search <ArrowRight size={17} /></>}</button>
+      <section className="hero wrap" id="search">
+        <div className="hero-copy-block">
+          <div className="eyebrow"><Sparkles size={14}/> YOUR AI-POWERED DEAL FINDER</div>
+          <h1>Find the Best Deal.<br/><span>Pay the Right Price.</span></h1>
+          <p>Stop wasting time comparing prices everywhere. Let AI search, analyze, and help you find the best value.</p>
+          <div className="tagline-quote">“Bhai, Last koto rakhben?”</div>
+        </div>
+        <form className="search-panel stitch-search" onSubmit={search}>
+          <label className="search-field"><Search size={20}/><span><small>WHAT ARE YOU LOOKING FOR?</small><input aria-label="What are you looking for?" value={query} onChange={e=>setQuery(e.target.value)} placeholder="e.g. iPhone 15, laptop under ৳60,000"/></span></label>
+          <label className="search-field location-field"><MapPin size={19}/><span><small>YOUR LOCATION</small><input aria-label="Your location" value={location} onChange={e=>setLocation(e.target.value)} placeholder="Dhaka, Bangladesh"/></span><button type="button" className="locate-button" onClick={useLocation} title="Use my location"><MapPinned size={16}/></button></label>
+          <button className="search-button" type="submit" disabled={!query.trim()}>Search <ArrowRight size={17}/></button>
         </form>
-        <div className="suggestions"><span>Try searching</span>{suggestions.map((item) => <button key={item} onClick={() => setQuery(item)}>{item}</button>)}</div>
-
-        {error && <div className={results.length ? "inline-error" : "empty-state"}>{error}</div>}
-        {loading && <div className="loading-state"><span className="spinner dark-spinner" /><div><strong>Looking across sources...</strong><p>Collecting listings and comparing available evidence.</p></div></div>}
-        {results.length > 0 && <section className="results-section"><div className="results-heading"><div><span className="section-kicker">YOUR SEARCH RESULTS</span><h2>Options worth checking</h2></div><span>{results.length} matches</span></div><div className="results-grid">{results.map((item, index) => <ResultCard key={item.id || `${item.name}-${index}`} item={item} index={index} />)}</div><p className="disclaimer">Prices and reviews may change. Always verify details with the seller before purchasing.</p></section>}
-        {searched && !loading && results.length === 0 && !error && <div className="empty-state">No results found. Try another search.</div>}
-      </section>
-
-      <section className="trust-strip"><div className="wrap trust-inner"><span>ONE SEARCH, MULTIPLE SIGNALS</span><div><Globe2 /> Public web</div><div><MessageCircle /> Community feedback</div><div><Github /> Developer sources</div><div><MapPin /> Local places</div></div></section>
-
-      <section className="how-section wrap" id="how-it-works">
-        <div className="section-kicker">A BETTER WAY TO DECIDE</div><h2>More than a list of links.</h2><p className="section-copy">DAMKHUJ AI brings scattered public information together so you can compare options with context.</p>
-        <div className="steps-grid">
-          <div className="step"><span className="step-icon"><Search /></span><span className="step-number">01 / DISCOVER</span><h3>Search naturally</h3><p>Tell us what you need, your budget, and where you want to find it.</p></div>
-          <div className="step"><span className="step-icon"><Zap /></span><span className="step-number">02 / ANALYSE</span><h3>Connect the evidence</h3><p>Relevant public sources are gathered and checked for useful signals.</p></div>
-          <div className="step"><span className="step-icon"><BadgeCheck /></span><span className="step-number">03 / COMPARE</span><h3>Choose with confidence</h3><p>See value, reliability, strengths and trade-offs side by side.</p></div>
+        <div className="popular-searches"><span>Popular:</span>{suggestions.map(x=><button key={x} onClick={()=>setQuery(x)}>{x}</button>)}</div>
+        <div className="hero-trust">
+          <div><Sparkles/><b>AI-Powered Discovery</b></div><div><Tag/><b>Price Comparison</b></div><div><ShieldCheck/><b>Evidence-Based Results</b></div><div><MapPin/><b>Location-Based Discovery</b></div>
         </div>
       </section>
 
-      <footer className="footer"><div className="wrap footer-inner"><a className="brand" href="#" aria-label="DAMKHUJ AI home"><img className="brand-logo footer-logo" src="/damkhuj-ai-logo.svg" alt="" /><span>DAMKHUJ<span className="brand-ai"> AI</span><small>Bhai, Last koto rakhben?</small></span></a><span>Spend smarter. Choose better.</span><span>© 2026 DAMKHUJ AI</span></div></footer>
+      <section className="how-section wrap" id="how-it-works">
+        <div className="section-kicker">A SMARTER WAY TO SHOP</div><h2>Smarter Shopping Starts Here.</h2>
+        <p className="section-intro">Built for Bangladeshi shoppers who want transparent pricing, real shop reliability, and shop locations before heading out.</p>
+        <div className="steps-grid">
+          <article className="step-card"><div className="step-top"><span>01</span><Search/></div><small>01 — SEARCH</small><h3>Tell us what you need.</h3><p>Enter a product, your budget in ৳, and your neighborhood in Dhaka, Chattogram, or anywhere in Bangladesh.</p></article>
+          <article className="step-card"><div className="step-top"><span>02</span><Zap/></div><small>02 — ANALYZE</small><h3>Let AI connect the evidence.</h3><p>Relevant public listings are gathered and analyzed for prices, warranty details, seller information, and useful signals.</p></article>
+          <article className="step-card"><div className="step-top"><span>03</span><MapPinned/></div><small>03 — DISCOVER</small><h3>Compare and choose.</h3><p>Compare available prices, evidence and seller locations. Open a dedicated map for each result before you visit.</p></article>
+        </div>
+      </section>
+
+      <section className="map-promise wrap" id="about"><div className="map-promise-copy"><div className="section-kicker">LOCATION-FIRST DISCOVERY</div><h2>Every Shop Has Its Own Map.<br/><span>Every Claim Has Evidence.</span></h2><p>Instead of guessing whether a listing is nearby, DAMKHUJ AI keeps each result connected to its own seller location and source links. Map pins and distances are only shown when location information can be established.</p><div className="promise-stats"><div><strong>1:1</strong><span>Dedicated map per result</span></div><div><strong>৳ BDT</strong><span>Local Bangladeshi pricing</span></div><div><strong><BadgeCheck/></strong><span>Evidence-linked listings</span></div></div></div><div className="map-visual"><div className="map-grid-bg"/><div className="map-pin pin-a"><MapPin/></div><div className="map-pin pin-b"><MapPin/></div><div className="map-center"><Search/></div><div className="map-label">SHOP DISCOVERY <span>MAP VIEW</span></div><div className="map-route"/></div></section>
+
+      <section className="bottom-cta wrap" id="contact"><div className="section-kicker">YOUR NEXT GREAT DEAL</div><h2>One search away.</h2><p>Search smarter. Compare better. Spend wisely.</p><a href="#search" className="primary-cta">Find My Best Deal <ArrowUpRight size={17}/></a></section>
+      <footer className="site-footer"><div className="wrap footer-inner"><a className="brand" href="/"><span className="brand-mark"><img src="/damkhuj-ai-logo.svg" alt=""/></span><span className="brand-word">DAMKHUJ<span> AI</span><small>Bhai, Last koto rakhben?</small></span></a><span>Spend smarter. Choose better.</span><span>© 2026 DAMKHUJ AI</span></div></footer>
     </main>
   );
 }
