@@ -2,13 +2,13 @@ import type { CategoryId } from "@/lib/sellers";
 
 /**
  * Vendor types for the map filter. Pin artwork comes from the "street vendor pins" icon set:
- * a coloured teardrop (PIN_PATH) with a white icon inside (viewBox 0 0 48 60).
+ * a coloured teardrop (PIN_PATH) with a white icon inside (viewBox 0 0 48 52).
  * `featured` ones are visible straight away; the rest sit behind "See more".
  * A seller carries its type as `sub` (data/sellers.json) or a `sub:<id>` tag (seller form / database).
  */
 export type SubType = { id: string; category: CategoryId; bn: string; en: string; featured: boolean; color: string; icon: string };
 
-export const PIN_PATH = "M24 2C12.954 2 4 10.954 4 22c0 14.5 20 35 20 35s20-20.5 20-35C44 10.954 35.046 2 24 2z";
+export const PIN_PATH = "M24 2.5C13.5 2.5 5 11 5 21.5c0 10.5 11.2 21 19 27.5 7.8-6.5 19-17 19-27.5C43 11 34.5 2.5 24 2.5z";
 
 export const SUBTYPES: SubType[] = [
   { id: "tea-stall", category: "local-shops", bn: "চায়ের দোকান", en: "Tea Stall", featured: true, color: "#D97706", icon: "<ellipse cx=\"24\" cy=\"30.5\" rx=\"9\" ry=\"2.2\" fill=\"#FFFFFF\" opacity=\"0.92\"/> <path d=\"M17.5 19h11l-1.5 9.5a2 2 0 0 1-2 1.7h-4a2 2 0 0 1-2-1.7L17.5 19z\" fill=\"#FFFFFF\"/> <path d=\"M28.3 20.5h1.8a2.3 2.3 0 0 1 0 4.6h-2.1\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2\" stroke-linecap=\"round\"/> <path d=\"M20.5 16c-.8-1.4.8-2.6 0-4M24 15.5c-.8-1.4.8-2.6 0-4M27.5 16c-.8-1.4.8-2.6 0-4\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>" },

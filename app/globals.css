@@ -343,7 +343,7 @@ a.nav-cta:hover,a.primary-cta:hover,.search-button:hover:not(:disabled),.search-
 .sm-sub{margin:0 0 14px}
 .hm-sub{max-height:38vh;overflow:auto;justify-content:center}
 @media(max-width:560px){.sub-chip{padding:6px 9px;font-size:11px;gap:5px}}
-.sm-pin-art{display:block;width:34px;height:42px;transform-origin:50% 100%;transition:transform .15s;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
+.sm-pin-art{display:block;width:36px;height:39px;transform-origin:50% 100%;transition:transform .15s;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
 .sm-pin-art svg{display:block;width:100%;height:100%}
 .sm-pin-art.active{transform:scale(1.25)}
 .sub-chip{padding:5px 12px 5px 8px}

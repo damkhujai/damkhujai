@@ -5,8 +5,8 @@ export default function SubIcon({ id, size = 24 }: { id: string; size?: number }
   const t = subtypeById(id);
   if (!t) return null;
   return (
-    <svg width={size * 0.8} height={size} viewBox="0 0 48 60" aria-hidden="true">
-      <path d={PIN_PATH} fill={t.color} stroke="#FFFFFF" strokeWidth={2.6} strokeLinejoin="round" />
+    <svg width={size * 0.92} height={size} viewBox="0 0 48 52" aria-hidden="true">
+      <path d={PIN_PATH} fill={t.color} stroke="#FFFFFF" strokeWidth={3.2} strokeLinejoin="round" />
       <g dangerouslySetInnerHTML={{ __html: t.icon }} />
     </svg>
   );
@@ -16,5 +16,5 @@ export default function SubIcon({ id, size = 24 }: { id: string; size?: number }
 export function pinSvg(id: string): string {
   const t = subtypeById(id);
   if (!t) return "";
-  return `<svg viewBox="0 0 48 60" xmlns="http://www.w3.org/2000/svg"><path d="${PIN_PATH}" fill="${t.color}" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round"/>${t.icon}</svg>`;
+  return `<svg viewBox="0 0 48 52" xmlns="http://www.w3.org/2000/svg"><path d="${PIN_PATH}" fill="${t.color}" stroke="#FFFFFF" stroke-width="3.2" stroke-linejoin="round"/>${t.icon}</svg>`;
 }

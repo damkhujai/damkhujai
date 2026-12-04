@@ -44,8 +44,8 @@ function pinEl(color: string, rating?: number, count?: number, sub?: string): { 
   const art = sub ? pinSvg(sub) : "";
   if (art) {
     // Vendor-type artwork (static markup from lib/subtypes.ts).
-    wrap.style.width = "34px";
-    wrap.style.height = "42px";
+    wrap.style.width = "36px";
+    wrap.style.height = "39px";
     pin.className = "sm-pin-art";
     pin.innerHTML = art;
   } else {
