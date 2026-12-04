@@ -83,3 +83,11 @@ Edit `data/sellers.json` (in GitHub: open the file → pencil icon → commit). 
 - `id` must be unique. Entries with an invalid category or coordinates are skipped.
 - Get `lat`/`lng`: in Google Maps right-click the spot and click the coordinates to copy (first number = lat, second = lng).
 - Delete the `SAMPLE` entries once you add real ones.
+
+## Accounts and admin
+
+Add these in Vercel → Settings → Environment Variables, then redeploy:
+
+- `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (or the `KV_REST_API_*` names)
+- `SESSION_SECRET`: random string, 16+ characters
+- `ADMIN_EMAIL` / `ADMIN_PASSWORD`: the admin login. Keep these in Vercel only, never in the repo.
