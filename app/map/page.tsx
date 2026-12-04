@@ -9,7 +9,7 @@ import Bi from "@/components/Bi";
 import AccountMenu from "@/components/AccountMenu";
 import ReviewModal from "@/components/ReviewModal";
 import NavPanel from "@/components/NavPanel";
-import { GeoError, geoMessage, getPosition, type GeoFail } from "@/lib/geo";
+import { GeoError, geoMessage, getPosition, saveManualPosition, type GeoFail } from "@/lib/geo";
 import { isReviewable, useSellers } from "@/lib/useSellers";
 import { CATEGORIES, priceSign, distanceM, formatDistance, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
 
@@ -71,7 +71,7 @@ export default function MapPage() {
         setStatus(kind === "unsupported" ? "unsupported" : kind === "denied" ? "denied" : "error");
       });
   }
-  function setManualLocation(p: LatLng) { setUserPos(p); setAccuracy(undefined); setSelectedId(null); setStatus("found"); setGeoFail(null); setPicking(false); }
+  function setManualLocation(p: LatLng) { saveManualPosition(p); setUserPos(p); setAccuracy(undefined); setSelectedId(null); setStatus("found"); setGeoFail(null); setPicking(false); }
 
   // Always try the visitor's current location as soon as the page opens.
   useEffect(() => {

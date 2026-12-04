@@ -22,7 +22,20 @@ const once = (opts: PositionOptions) =>
  * GPS can settle: resolves as soon as accuracy is <= 50 m, otherwise with the most accurate fix seen.
  * Only if high-accuracy gives nothing at all do we fall back to a coarse Wi-Fi / network fix.
  */
+const KEY = "dm-manual-pos";
+/** Remember a spot the visitor set by hand, so a coarse network fix (±km) doesn't override it next time. */
+export function saveManualPosition(p: LatLng) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {} }
+function savedManual(): GeoFix | null {
+  try { const p = JSON.parse(localStorage.getItem(KEY) || "null"); if (p && Number.isFinite(p.lat) && Number.isFinite(p.lng)) return { pos: p, accuracy: 30 }; } catch {}
+  return null;
+}
+
 export async function getPosition(): Promise<GeoFix> {
+  const fix = await getRawPosition();
+  return fix.accuracy > 1000 ? savedManual() ?? fix : fix;
+}
+
+async function getRawPosition(): Promise<GeoFix> {
   if (typeof navigator === "undefined" || !navigator.geolocation) throw new GeoError("unsupported");
   if (!window.isSecureContext) throw new GeoError("insecure");
   try {

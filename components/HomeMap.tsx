@@ -7,7 +7,7 @@ import Bi from "@/components/Bi";
 import { CATEGORIES, distanceM, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
 import ReviewModal from "@/components/ReviewModal";
 import NavPanel from "@/components/NavPanel";
-import { GeoError, geoMessage, getPosition, type GeoFail } from "@/lib/geo";
+import { GeoError, geoMessage, getPosition, saveManualPosition, type GeoFail } from "@/lib/geo";
 import { isReviewable, useSellers } from "@/lib/useSellers";
 
 // Mapbox touches `window`, so it only loads in the browser.
@@ -79,6 +79,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
 
   // The visitor taps the map to say where they are (when GPS / permission is not available).
   function setManualLocation(p: LatLng) {
+    saveManualPosition(p);
     setUserPos(p); setAccuracy(undefined); setSelectedId(null); setStatus("found"); setGeoFail(null); setPicking(false);
     onLocationFound?.(`${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`);
   }
