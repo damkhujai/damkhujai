@@ -82,15 +82,6 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
     setUserPos(p); setAccuracy(undefined); setSelectedId(null); setStatus("found"); setGeoFail(null); setPicking(false);
     onLocationFound?.(`${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`);
   }
-  useEffect(() => {
-    if (google === null) return;
-    setGMoved(false);
-    // A click or tap inside the iframe moves focus into it: after that the map may no longer be centred on the visitor.
-    const onBlur = () => { if (document.activeElement === gRef.current) setGMoved(true); };
-    window.addEventListener("blur", onBlur);
-    return () => window.removeEventListener("blur", onBlur);
-  }, [google, embedSrc]);
-
   function startPicking() { setGoogle(null); setPicking(true); }
 
   // Try the visitor's location as soon as the map appears.
@@ -128,6 +119,15 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
     : term
       ? `https://www.google.com/maps?q=${encodeURIComponent(`${term} near ${hereStr}`)}&ll=${hereStr}&z=15&output=embed`
       : `https://www.google.com/maps?ll=${hereStr}&z=16&output=embed`;
+
+  useEffect(() => {
+    if (google === null) return;
+    setGMoved(false);
+    // A click or tap inside the iframe moves focus into it: after that the map may no longer be centred on the visitor.
+    const onBlur = () => { if (document.activeElement === gRef.current) setGMoved(true); };
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, [google, embedSrc]);
   const openSrc = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 
   const locating = status === "locating";

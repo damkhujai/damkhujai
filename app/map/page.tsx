@@ -76,7 +76,7 @@ export default function MapPage() {
   // Always try the visitor's current location as soon as the page opens.
   useEffect(() => {
     locate();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const active = CATEGORIES.find((c) => c.id === category)!;
   const inCategory = useMemo(() => sellersIn(category), [category, allSellers]); // eslint-disable-line react-hooks/exhaustive-deps
