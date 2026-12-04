@@ -5,11 +5,12 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, Loader2, LocateFixed, MapPin, Navigation, Star } from "lucide-react";
 import Brand from "@/components/Brand";
+import SubFilter from "@/components/SubFilter";
 import Bi from "@/components/Bi";
 import AccountMenu from "@/components/AccountMenu";
 import ReviewModal from "@/components/ReviewModal";
 import NavPanel from "@/components/NavPanel";
-import { GeoError, geoMessage, getPosition, saveManualPosition, type GeoFail } from "@/lib/geo";
+import { GeoError, geoMessage, getPosition, onPermissionChange, type GeoFail } from "@/lib/geo";
 import { isReviewable, useSellers } from "@/lib/useSellers";
 import { CATEGORIES, priceSign, distanceM, formatDistance, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
 
@@ -43,6 +44,7 @@ export default function MapPage() {
   const [follow, setFollow] = useState(false);
   const endNav = () => { setDest(null); setRouteCoords(null); setFollow(false); };
 
+  const [subType, setSubType] = useState<string | null>(null);
   const sellersIn = (c: CategoryId) => allSellers.filter((s) => s.category === c);
 
   // Allow deep links such as /map?c=thrifting
@@ -53,6 +55,7 @@ export default function MapPage() {
 
   function pick(id: CategoryId) {
     setCategory(id);
+    setSubType(null);
     setSelectedId(null);
     endNav();
     window.history.replaceState(null, "", `/map?c=${id}`);
@@ -71,15 +74,16 @@ export default function MapPage() {
         setStatus(kind === "unsupported" ? "unsupported" : kind === "denied" ? "denied" : "error");
       });
   }
-  function setManualLocation(p: LatLng) { saveManualPosition(p); setUserPos(p); setAccuracy(undefined); setSelectedId(null); setStatus("found"); setGeoFail(null); setPicking(false); }
+  function setManualLocation(p: LatLng) { setUserPos(p); setAccuracy(undefined); setSelectedId(null); setStatus("found"); setGeoFail(null); setPicking(false); }
 
   // Always try the visitor's current location as soon as the page opens.
   useEffect(() => {
     locate();
-  }, []);
+    return onPermissionChange(locate);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const active = CATEGORIES.find((c) => c.id === category)!;
-  const inCategory = useMemo(() => sellersIn(category), [category, allSellers]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inCategory = useMemo(() => sellersIn(category).filter((s) => !subType || s.sub === subType), [category, subType, allSellers]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Only this category's sellers, sorted by distance when we know where the visitor is.
   const visible = useMemo(() => {
@@ -129,6 +133,8 @@ export default function MapPage() {
             </button>
           ))}
         </div>
+
+        <SubFilter category={category} color={active.color} value={subType} onChange={setSubType} className="sm-sub" />
 
         <div className="sm-toolbar">
           <button type="button" className="sm-locate" onClick={locate} disabled={status === "locating"}>

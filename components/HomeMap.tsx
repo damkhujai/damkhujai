@@ -5,9 +5,10 @@ import dynamic from "next/dynamic";
 import { ExternalLink, Loader2, LocateFixed } from "lucide-react";
 import Bi from "@/components/Bi";
 import { CATEGORIES, distanceM, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
+import SubFilter from "@/components/SubFilter";
 import ReviewModal from "@/components/ReviewModal";
 import NavPanel from "@/components/NavPanel";
-import { GeoError, geoMessage, getPosition, saveManualPosition, type GeoFail } from "@/lib/geo";
+import { GeoError, geoMessage, getPosition, onPermissionChange, type GeoFail } from "@/lib/geo";
 import { isReviewable, useSellers } from "@/lib/useSellers";
 
 // Mapbox touches `window`, so it only loads in the browser.
@@ -47,6 +48,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
   const [cat, setCat] = useState<CategoryId | null>(null);
   // ... or one of the Google filters. Only one of the two is active at a time.
   const [google, setGoogle] = useState<number | null>(null);
+  const [subType, setSubType] = useState<string | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [userPos, setUserPos] = useState<LatLng | null>(null);
@@ -79,26 +81,28 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
 
   // The visitor taps the map to say where they are (when GPS / permission is not available).
   function setManualLocation(p: LatLng) {
-    saveManualPosition(p);
     setUserPos(p); setAccuracy(undefined); setSelectedId(null); setStatus("found"); setGeoFail(null); setPicking(false);
     onLocationFound?.(`${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`);
   }
   function startPicking() { setGoogle(null); setPicking(true); }
 
-  // Try the visitor's location as soon as the map appears.
+  // Ask for location as soon as the map appears, and again whenever the visitor changes the browser permission.
   useEffect(() => {
     locate();
+    return onPermissionChange(locate);
   }, [locate]);
 
   const shown: Seller[] = useMemo(() => {
-    const byCat = cat ? allSellers.filter((s) => s.category === cat) : allSellers;
+    const inCat = cat ? allSellers.filter((s) => s.category === cat) : allSellers;
+    const byCat = cat && subType ? inCat.filter((s) => s.sub === subType) : inCat;
     return userPos && Number.isFinite(radius) ? byCat.filter((s) => distanceM(userPos, s) <= radius) : byCat;
-  }, [allSellers, cat, userPos, radius]);
+  }, [allSellers, cat, subType, userPos, radius]);
   const colorOf = useCallback((s: Seller) => CATEGORIES.find((c) => c.id === s.category)?.color ?? "#39ff9a", []);
 
   function pickOwn(id: CategoryId) {
     setGoogle(null);
     setSelectedId(null);
+    setSubType(null);
     setCat((cur) => (cur === id ? null : id)); // tap again to go back to "all"
   }
   function pickGoogle(i: number) {
@@ -133,9 +137,6 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
 
   const locating = status === "locating";
   const noLocation = status === "denied" || status === "unsupported" || status === "error";
-  // A fix from Wi-Fi / mobile network / IP can be kilometres off. Never present it as an exact point.
-  const approx = userPos !== null && accuracy !== undefined && accuracy > 1000;
-  const approxKm = accuracy === undefined ? "" : accuracy < 10000 ? (accuracy / 1000).toFixed(1) : String(Math.round(accuracy / 1000));
 
   return (
     <section className="hm" aria-label="দেশি ম্যাপ · Deshi Map">
@@ -174,7 +175,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
               allowFullScreen
             />
             {userPos && !gMoved && (
-              <span className="hm-you" aria-label="You are here"><i /><b>{approx ? <Bi bn="আনুমানিক" en="Approx." sep=" · " /> : <Bi bn="আপনি" en="You" sep=" · " />}</b></span>
+              <span className="hm-you" aria-label="You are here"><i /><b><Bi bn="আপনি" en="You" sep=" · " /></b></span>
             )}
             {userPos && gMoved && (
               <button type="button" className="hm-recenter" onClick={() => { setGMoved(false); setGKey((k) => k + 1); }}>
@@ -201,6 +202,10 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
               </button>
             ))}
           </div>
+
+          {google === null && cat && (
+            <SubFilter category={cat} color={CATEGORIES.find((c) => c.id === cat)?.color ?? "#39ff9a"} value={subType} onChange={setSubType} className="hm-sub" />
+          )}
 
           <div className="hm-row hm-google-row" role="group" aria-label="Google Maps filter">
             {GOOGLE_FILTERS.map((f, i) => (
@@ -257,12 +262,6 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
             </span>
           )}
 
-          {approx && !picking && (
-            <span className="hm-pill warn">
-              <Bi bn={`লোকেশন আনুমানিক (±${approxKm} কিমি)`} en={`Location is approximate (±${approxKm} km)`} />
-              <button type="button" className="hm-mini hm-fix" onClick={startPicking}><Bi bn="ম্যাপে বসান" en="Set on map" /></button>
-            </span>
-          )}
           {picking && (
             <span className="hm-pill warn"><Bi bn="ম্যাপে ট্যাপ করে আপনার অবস্থান বসান" en="Tap the map to set your location" /> <button type="button" className="hm-mini" onClick={() => setPicking(false)}>✕</button></span>
           )}

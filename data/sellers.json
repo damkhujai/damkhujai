@@ -9,26 +9,33 @@
     "address": "Sample address",
     "description": "Example entry. Edit or delete it, then add your real food courts.",
     "hours": "10:00 AM – 10:00 PM",
-    "tags": ["sample"]
+    "tags": [
+      "sample"
+    ]
   },
   {
     "id": "sample-food-court-2",
     "name": "SAMPLE Street Food Spot 2 (replace me)",
     "category": "food-court",
     "lat": 23.7465,
-    "lng": 90.3760,
+    "lng": 90.376,
     "area": "Dhaka",
-    "tags": ["sample"]
+    "tags": [
+      "sample"
+    ]
   },
   {
     "id": "sample-thrift-1",
     "name": "SAMPLE Thrifting Street (replace me)",
     "category": "thrifting",
-    "lat": 23.7340,
-    "lng": 90.3920,
+    "lat": 23.734,
+    "lng": 90.392,
     "area": "Dhaka",
     "description": "Example entry. Replace with a real street thrift spot.",
-    "tags": ["sample", "clothing"]
+    "tags": [
+      "sample",
+      "clothing"
+    ]
   },
   {
     "id": "sample-thrift-2",
@@ -37,18 +44,23 @@
     "lat": 23.7925,
     "lng": 90.4078,
     "area": "Dhaka",
-    "tags": ["sample"]
+    "tags": [
+      "sample"
+    ]
   },
   {
     "id": "sample-vendor-1",
     "name": "SAMPLE Other Vendor (replace me)",
     "category": "others",
-    "lat": 23.7510,
+    "lat": 23.751,
     "lng": 90.3935,
     "area": "Dhaka",
     "description": "Example entry for a street vendor or any other seller.",
     "hours": "Evenings",
-    "tags": ["sample", "street food"]
+    "tags": [
+      "sample",
+      "street food"
+    ]
   },
   {
     "id": "sample-vendor-2",
@@ -57,6 +69,366 @@
     "lat": 23.8103,
     "lng": 90.4125,
     "area": "Dhaka",
-    "tags": ["sample"]
+    "tags": [
+      "sample"
+    ]
+  },
+  {
+    "id": "test-01",
+    "name": "TEST Tea stall 1",
+    "category": "local-shops",
+    "lat": 23.745337,
+    "lng": 90.356593,
+    "area": "Dhanmondi",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "tea"
+  },
+  {
+    "id": "test-02",
+    "name": "TEST Tea stall 2",
+    "category": "local-shops",
+    "lat": 23.710141,
+    "lng": 90.398947,
+    "area": "Farmgate",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "tea"
+  },
+  {
+    "id": "test-03",
+    "name": "TEST Rice hotel 1",
+    "category": "local-shops",
+    "lat": 23.78159,
+    "lng": 90.440067,
+    "area": "Old Dhaka",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "rice"
+  },
+  {
+    "id": "test-04",
+    "name": "TEST Rice hotel 2",
+    "category": "local-shops",
+    "lat": 23.705249,
+    "lng": 90.387701,
+    "area": "Mirpur",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "rice"
+  },
+  {
+    "id": "test-05",
+    "name": "TEST Cobbler 1",
+    "category": "local-shops",
+    "lat": 23.733693,
+    "lng": 90.400615,
+    "area": "Dhanmondi",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "cobbler"
+  },
+  {
+    "id": "test-06",
+    "name": "TEST Cobbler 2",
+    "category": "local-shops",
+    "lat": 23.815759,
+    "lng": 90.353618,
+    "area": "Old Dhaka",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "cobbler"
+  },
+  {
+    "id": "test-07",
+    "name": "TEST Cycle repair 1",
+    "category": "local-shops",
+    "lat": 23.788288,
+    "lng": 90.40413,
+    "area": "Dhanmondi",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "cycle"
+  },
+  {
+    "id": "test-08",
+    "name": "TEST Cycle repair 2",
+    "category": "local-shops",
+    "lat": 23.780794,
+    "lng": 90.383635,
+    "area": "Old Dhaka",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "cycle"
+  },
+  {
+    "id": "test-09",
+    "name": "TEST Photocopy 1",
+    "category": "local-shops",
+    "lat": 23.706522,
+    "lng": 90.434432,
+    "area": "Mohammadpur",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "photocopy"
+  },
+  {
+    "id": "test-10",
+    "name": "TEST Photocopy 2",
+    "category": "local-shops",
+    "lat": 23.758679,
+    "lng": 90.399475,
+    "area": "Shahbagh",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "photocopy"
+  },
+  {
+    "id": "test-11",
+    "name": "TEST Fast food cart 1",
+    "category": "food-court",
+    "lat": 23.743187,
+    "lng": 90.429774,
+    "area": "Uttara",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "fastfood"
+  },
+  {
+    "id": "test-12",
+    "name": "TEST Fast food cart 2",
+    "category": "food-court",
+    "lat": 23.714428,
+    "lng": 90.402832,
+    "area": "Old Dhaka",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "fastfood"
+  },
+  {
+    "id": "test-13",
+    "name": "TEST Cloth van 1",
+    "category": "food-court",
+    "lat": 23.752136,
+    "lng": 90.400252,
+    "area": "Mirpur",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "clothvan"
+  },
+  {
+    "id": "test-14",
+    "name": "TEST Cloth van 2",
+    "category": "food-court",
+    "lat": 23.779012,
+    "lng": 90.408091,
+    "area": "Motijheel",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "clothvan"
+  },
+  {
+    "id": "test-15",
+    "name": "TEST Fuchka 1",
+    "category": "food-court",
+    "lat": 23.795256,
+    "lng": 90.387035,
+    "area": "Farmgate",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "phuchka"
+  },
+  {
+    "id": "test-16",
+    "name": "TEST Fuchka 2",
+    "category": "food-court",
+    "lat": 23.765184,
+    "lng": 90.441579,
+    "area": "Farmgate",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "phuchka"
+  },
+  {
+    "id": "test-17",
+    "name": "TEST Ice cream (local) 1",
+    "category": "food-court",
+    "lat": 23.741967,
+    "lng": 90.427382,
+    "area": "Old Dhaka",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "ice-local"
+  },
+  {
+    "id": "test-18",
+    "name": "TEST Ice cream (local) 2",
+    "category": "food-court",
+    "lat": 23.71146,
+    "lng": 90.373027,
+    "area": "Motijheel",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "ice-local"
+  },
+  {
+    "id": "test-19",
+    "name": "TEST Sugarcane juice 1",
+    "category": "food-court",
+    "lat": 23.822519,
+    "lng": 90.420239,
+    "area": "Mohammadpur",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "akher-ros"
+  },
+  {
+    "id": "test-20",
+    "name": "TEST Sugarcane juice 2",
+    "category": "food-court",
+    "lat": 23.785254,
+    "lng": 90.348052,
+    "area": "Banani",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ],
+    "sub": "akher-ros"
+  },
+  {
+    "id": "test-21",
+    "name": "TEST Local Shop 1",
+    "category": "local-shops",
+    "lat": 23.758537,
+    "lng": 90.423286,
+    "area": "Uttara",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ]
+  },
+  {
+    "id": "test-22",
+    "name": "TEST Local Shop 2",
+    "category": "local-shops",
+    "lat": 23.830658,
+    "lng": 90.386387,
+    "area": "Mirpur",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ]
+  },
+  {
+    "id": "test-23",
+    "name": "TEST Accessories Stall 1",
+    "category": "accessories",
+    "lat": 23.80704,
+    "lng": 90.403033,
+    "area": "Farmgate",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ]
+  },
+  {
+    "id": "test-24",
+    "name": "TEST Accessories Stall 2",
+    "category": "accessories",
+    "lat": 23.747617,
+    "lng": 90.37852,
+    "area": "Motijheel",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ]
+  },
+  {
+    "id": "test-25",
+    "name": "TEST Local Market 1",
+    "category": "local-markets",
+    "lat": 23.781185,
+    "lng": 90.390183,
+    "area": "Mirpur",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ]
+  },
+  {
+    "id": "test-26",
+    "name": "TEST Local Market 2",
+    "category": "local-markets",
+    "lat": 23.832255,
+    "lng": 90.392151,
+    "area": "Mirpur",
+    "description": "TEST DATA — fake shop for testing. Delete before launch.",
+    "hours": "9:00 AM – 10:00 PM",
+    "tags": [
+      "test"
+    ]
   }
 ]

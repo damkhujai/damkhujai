@@ -9,14 +9,15 @@ import AccountMenu from "@/components/AccountMenu";
 import { useUser } from "@/components/AuthBox";
 import { CATEGORIES, PRICE_LEVELS } from "@/lib/sellers";
 import { sb, supabaseReady, type Shop } from "@/lib/supabase";
-import type { LatLng } from "@/lib/sellers";
+import type { CategoryId, LatLng } from "@/lib/sellers";
+import { subtypesOf } from "@/lib/subtypes";
 
 const LocationPicker = dynamic(() => import("@/components/LocationPicker"), {
   ssr: false,
   loading: () => <div className="picker-map sm-map-loading">Loading map…</div>
 });
 
-const empty = { name: "", category: "food-court", price: "", area: "", address: "", description: "", hours: "", phone: "", tags: "" };
+const empty = { name: "", category: "food-court", sub: "", price: "", area: "", address: "", description: "", hours: "", phone: "", tags: "" };
 
 export default function SellerPage() {
   const user = useUser();
@@ -46,7 +47,7 @@ export default function SellerPage() {
     const { error } = await sb().from("shops").insert({
       owner_id: user.id, owner_email: user.email, is_owner: role === "owner", price_level: f.price ? Number(f.price) : null, name: f.name.trim(), category: f.category,
       lat: Math.round(pos.lat * 1e6) / 1e6, lng: Math.round(pos.lng * 1e6) / 1e6, area: t(f.area), address: t(f.address), description: t(f.description),
-      hours: t(f.hours), phone: t(f.phone), tags: f.tags.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 6)
+      hours: t(f.hours), phone: t(f.phone), tags: [...(f.sub ? [`sub:${f.sub}`] : []), ...f.tags.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 5)]
     });
     setBusy(false);
     if (error) return setMsg(error.message.includes("check constraint") ? "Check the name, and make sure the pin is inside Bangladesh." : error.message);
@@ -92,7 +93,10 @@ export default function SellerPage() {
                 <label className={role === "suggest" ? "on" : ""}><input type="radio" name="role" checked={role === "suggest"} onChange={() => setRole("suggest")} /> <span><strong>I want to suggest a shop</strong><br />আমি একটি দোকানের নাম প্রস্তাব করছি</span></label>
               </fieldset>
               <label>Store name *<input required minLength={2} maxLength={100} value={f.name} onChange={set("name")} /></label>
-              <label>Category *<select value={f.category} onChange={set("category")}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+              <label>Category *<select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value, sub: "" })}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+              {subtypesOf(f.category as CategoryId).length > 0 && (
+                <label>Type · ধরন<select value={f.sub} onChange={set("sub")}><option value="">Other / not listed</option>{subtypesOf(f.category as CategoryId).map((s) => <option key={s.id} value={s.id}>{s.bn} · {s.en}</option>)}</select></label>
+              )}
               <div className="seller-field"><span className="detail-muted">Store location * (tap the map to place the pin)</span><LocationPicker key={pickerKey} value={pos} onChange={setPos} /></div>
               <label>Price range · দামের ধরন<select value={f.price} onChange={set("price")}><option value="">Not sure</option>{PRICE_LEVELS.map((p) => <option key={p.n} value={p.n}>{p.sign} {p.label} · {p.bn}</option>)}</select></label>
               <label>Area<input value={f.area} onChange={set("area")} placeholder="Banani" /></label>

@@ -14,6 +14,8 @@ export type Seller = {
   hours?: string;
   phone?: string;
   tags?: string[];
+  /** Sub-type id from lib/subtypes.ts (e.g. "tea", "phuchka"). */
+  sub?: string;
   /** Average rating (1-5) and review count; only for shops added by sellers. */
   rating?: number;
   reviewCount?: number;

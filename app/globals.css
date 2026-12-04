@@ -332,3 +332,14 @@ a.nav-cta:hover,a.primary-cta:hover,.search-button:hover:not(:disabled),.search-
 .hm-google{filter:none}
 .nav-gmap{border:1px solid var(--neon-edge)}
 
+
+/* Sub-type filter row (icons + "See more") */
+.sub-row{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}
+.sub-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:rgba(16,25,20,.92);color:#e6efe8;border-radius:20px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;backdrop-filter:blur(6px)}
+.sub-chip svg{color:var(--c);flex-shrink:0}
+.sub-chip:hover{border-color:var(--c)}
+.sub-chip.active{background:color-mix(in srgb,var(--c) 24%,#101914);border-color:var(--c);color:#fff}
+.sub-chip.sub-more{border-style:dashed;color:var(--c)}
+.sm-sub{margin:0 0 14px}
+.hm-sub{max-height:38vh;overflow:auto;justify-content:center}
+@media(max-width:560px){.sub-chip{padding:6px 9px;font-size:11px;gap:5px}}

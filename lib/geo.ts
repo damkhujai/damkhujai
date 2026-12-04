@@ -22,17 +22,8 @@ const once = (opts: PositionOptions) =>
  * GPS can settle: resolves as soon as accuracy is <= 50 m, otherwise with the most accurate fix seen.
  * Only if high-accuracy gives nothing at all do we fall back to a coarse Wi-Fi / network fix.
  */
-const KEY = "dm-manual-pos";
-/** Remember a spot the visitor set by hand, so a coarse network fix (±km) doesn't override it next time. */
-export function saveManualPosition(p: LatLng) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {} }
-function savedManual(): GeoFix | null {
-  try { const p = JSON.parse(localStorage.getItem(KEY) || "null"); if (p && Number.isFinite(p.lat) && Number.isFinite(p.lng)) return { pos: p, accuracy: 30 }; } catch {}
-  return null;
-}
-
 export async function getPosition(): Promise<GeoFix> {
-  const fix = await getRawPosition();
-  return fix.accuracy > 1000 ? savedManual() ?? fix : fix;
+  return getRawPosition();
 }
 
 async function getRawPosition(): Promise<GeoFix> {
@@ -99,4 +90,16 @@ export function geoMessage(kind: GeoFail): { bn: string; en: string } {
   return inAppBrowser()
     ? { bn: `${base.bn} ফেসবুক/মেসেঞ্জারের ভেতরের ব্রাউজারে লোকেশন চলে না — Chrome বা Safari-তে খুলুন।`, en: `${base.en} You seem to be in an in-app browser (Facebook/Messenger): open this page in Chrome or Safari.` }
     : base;
+}
+
+/** Calls `cb` when the visitor changes the site's location permission (e.g. from Block to Allow). Returns cleanup. */
+export function onPermissionChange(cb: () => void): () => void {
+  let status: PermissionStatus | null = null;
+  let cancelled = false;
+  const handler = () => { if (status?.state === "granted") cb(); };
+  navigator.permissions?.query({ name: "geolocation" }).then((p) => {
+    if (cancelled) return;
+    status = p; p.addEventListener("change", handler);
+  }).catch(() => {});
+  return () => { cancelled = true; status?.removeEventListener("change", handler); };
 }

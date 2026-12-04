@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ALL_SELLERS, type Seller } from "@/lib/sellers";
+import { SUB_IDS } from "@/lib/subtypes";
 import { sb, supabaseReady, type Shop } from "@/lib/supabase";
 
 /** Hand-picked sellers from data/sellers.json plus approved seller shops (with their ratings) from Supabase. */
@@ -23,7 +24,9 @@ export function useSellers(): { sellers: Seller[]; reload: () => void } {
       ((shops.data as Shop[]) || []).map((s) => ({
         id: `u-${s.id}`, name: s.name, category: s.category, lat: s.lat, lng: s.lng,
         area: s.area ?? undefined, address: s.address ?? undefined, description: s.description ?? undefined,
-        hours: s.hours ?? undefined, phone: s.phone ?? undefined, tags: s.tags?.length ? s.tags : undefined,
+        hours: s.hours ?? undefined, phone: s.phone ?? undefined,
+        sub: s.tags?.find((t) => t.startsWith("sub:") && SUB_IDS.has(t.slice(4)))?.slice(4),
+        tags: s.tags?.filter((t) => !t.startsWith("sub:")).length ? s.tags?.filter((t) => !t.startsWith("sub:")) : undefined,
         priceLevel: s.price_level ?? undefined, rating: rate.get(s.id)?.avg, reviewCount: rate.get(s.id)?.n ?? 0
       }))
     );
