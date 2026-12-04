@@ -27,6 +27,9 @@ type Props = {
   follow?: boolean;
   /** True while directions are open, so the map stops re-fitting and re-centring on its own. */
   navigating?: boolean;
+  /** Manual location: while true, tapping the map calls onPick with that spot. */
+  picking?: boolean;
+  onPick?: (p: LatLng) => void;
 };
 
 // Wrapper keeps Mapbox's own positioning transform separate from the rotated pin shape.
@@ -101,7 +104,7 @@ function popupContent(s: Seller, userPos: LatLng | null, onReview?: () => void, 
   return root;
 }
 
-export default function SellerMap({ sellers, color, colorOf, controlPos = "top-right", userPos, accuracy, selectedId, onSelect, onReview, onNavigate, route, follow, navigating }: Props) {
+export default function SellerMap({ sellers, color, colorOf, controlPos = "top-right", userPos, accuracy, selectedId, onSelect, onReview, onNavigate, route, follow, navigating, picking, onPick }: Props) {
   const elRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const popupRef = useRef<mapboxgl.Popup | null>(null);
@@ -110,6 +113,8 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
   const onSelectRef = useRef(onSelect);
   const onReviewRef = useRef(onReview);
   const onNavigateRef = useRef(onNavigate);
+  const pickingRef = useRef(picking);
+  const onPickRef = useRef(onPick);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const enabled = mapboxEnabled();
@@ -118,7 +123,14 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
     onSelectRef.current = onSelect;
     onReviewRef.current = onReview;
     onNavigateRef.current = onNavigate;
-  }, [onSelect, onReview, onNavigate]);
+    onPickRef.current = onPick;
+  }, [onSelect, onReview, onNavigate, onPick]);
+
+  useEffect(() => {
+    pickingRef.current = picking;
+    const canvas = mapRef.current?.getCanvas();
+    if (canvas) canvas.style.cursor = picking ? "crosshair" : "";
+  }, [picking, ready]);
 
   // Create the map once.
   useEffect(() => {
@@ -135,6 +147,7 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), controlPos);
     map.addControl(new mapboxgl.FullscreenControl(), controlPos);
     popupRef.current = new mapboxgl.Popup({ maxWidth: "260px", offset: [0, -36] });
+    map.on("click", (e) => { if (pickingRef.current) onPickRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }); });
     map.on("load", () => {
       loaded = true;
       map.addSource("accuracy", { type: "geojson", data: EMPTY_FC });

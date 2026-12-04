@@ -7,6 +7,7 @@ import Bi from "@/components/Bi";
 import { CATEGORIES, distanceM, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
 import ReviewModal from "@/components/ReviewModal";
 import NavPanel from "@/components/NavPanel";
+import { GeoError, geoMessage, getPosition, type GeoFail } from "@/lib/geo";
 import { isReviewable, useSellers } from "@/lib/useSellers";
 
 // Mapbox touches `window`, so it only loads in the browser.
@@ -52,21 +53,32 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
   const [accuracy, setAccuracy] = useState<number | undefined>();
   const [status, setStatus] = useState<Locate>("idle");
 
+  const [geoFail, setGeoFail] = useState<GeoFail | null>(null);
+  const [picking, setPicking] = useState(false);
+
   const locate = useCallback(() => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) return setStatus("unsupported");
-    setStatus("locating");
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setUserPos({ lat: coords.latitude, lng: coords.longitude });
-        setAccuracy(coords.accuracy);
+    setStatus("locating"); setGeoFail(null);
+    getPosition()
+      .then(({ pos, accuracy }) => {
+        setUserPos(pos);
+        setAccuracy(accuracy);
         setSelectedId(null);
         setStatus("found");
-        onLocationFound?.(`${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`);
-      },
-      (err) => setStatus(err.code === err.PERMISSION_DENIED ? "denied" : "error"),
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
-    );
+        onLocationFound?.(`${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`);
+      })
+      .catch((e) => {
+        const kind = e instanceof GeoError ? e.kind : "unavailable";
+        setGeoFail(kind);
+        setStatus(kind === "unsupported" ? "unsupported" : kind === "denied" ? "denied" : "error");
+      });
   }, [onLocationFound]);
+
+  // The visitor taps the map to say where they are (when GPS / permission is not available).
+  function setManualLocation(p: LatLng) {
+    setUserPos(p); setAccuracy(undefined); setSelectedId(null); setStatus("found"); setGeoFail(null); setPicking(false);
+    onLocationFound?.(`${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`);
+  }
+  function startPicking() { setGoogle(null); setPicking(true); }
 
   // Try the visitor's location as soon as the map appears.
   useEffect(() => {
@@ -95,7 +107,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
   const hereStr = `${here.lat.toFixed(6)},${here.lng.toFixed(6)}`;
   const term = google !== null ? GOOGLE_FILTERS[google].query : "";
   const q = term ? `${term} near ${hereStr}` : hereStr;
-  const embedSrc = `https://www.google.com/maps?q=${encodeURIComponent(q)}&z=14&output=embed`;
+  const embedSrc = `https://www.google.com/maps?q=${encodeURIComponent(q)}&ll=${hereStr}&z=14&output=embed`;
   const openSrc = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 
   const locating = status === "locating";
@@ -116,6 +128,8 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
               accuracy={accuracy}
               selectedId={selectedId}
               onSelect={setSelectedId}
+              picking={picking}
+              onPick={setManualLocation}
               route={routeCoords}
               follow={follow}
               navigating={dest !== null}
@@ -177,6 +191,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
             onRoute={setRouteCoords}
             onFollow={setFollow}
             onClose={() => { setDest(null); setRouteCoords(null); setFollow(false); }}
+            onPickLocation={startPicking}
           />
         )}
 
@@ -207,10 +222,20 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
             </span>
           )}
 
-          {noLocation && (
-            <span className="hm-pill warn">
-              <Bi bn="লোকেশন বন্ধ — ঢাকা দেখানো হচ্ছে" en="Location off — showing Dhaka" />
-            </span>
+          {picking && (
+            <span className="hm-pill warn"><Bi bn="ম্যাপে ট্যাপ করে আপনার অবস্থান বসান" en="Tap the map to set your location" /> <button type="button" className="hm-mini" onClick={() => setPicking(false)}>✕</button></span>
+          )}
+          {google !== null && (
+            <span className="hm-pill">{userPos ? <Bi bn="আপনার লোকেশনের আশেপাশে" en="Near your location" /> : <Bi bn="ঢাকা দেখানো হচ্ছে (লোকেশন বন্ধ)" en="Showing Dhaka (location off)" />}</span>
+          )}
+          {noLocation && !picking && geoFail && (
+            <div className="hm-geo">
+              <Bi bn={geoMessage(geoFail).bn} en={geoMessage(geoFail).en} stack />
+              <div className="hm-geo-actions">
+                <button type="button" onClick={locate}><Bi bn="আবার চেষ্টা" en="Try again" /></button>
+                <button type="button" onClick={startPicking}><Bi bn="ম্যাপে বসান" en="Set on map" /></button>
+              </div>
+            </div>
           )}
         </div>}
       </div>

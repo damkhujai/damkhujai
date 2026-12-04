@@ -9,6 +9,7 @@ import Bi from "@/components/Bi";
 import AccountMenu from "@/components/AccountMenu";
 import ReviewModal from "@/components/ReviewModal";
 import NavPanel from "@/components/NavPanel";
+import { GeoError, geoMessage, getPosition, type GeoFail } from "@/lib/geo";
 import { isReviewable, useSellers } from "@/lib/useSellers";
 import { CATEGORIES, priceSign, distanceM, formatDistance, type CategoryId, type LatLng, type Seller } from "@/lib/sellers";
 
@@ -57,20 +58,20 @@ export default function MapPage() {
     window.history.replaceState(null, "", `/map?c=${id}`);
   }
 
+  const [geoFail, setGeoFail] = useState<GeoFail | null>(null);
+  const [picking, setPicking] = useState(false);
+
   function locate() {
-    if (!navigator.geolocation) return setStatus("unsupported");
-    setStatus("locating");
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setUserPos({ lat: coords.latitude, lng: coords.longitude });
-        setAccuracy(coords.accuracy);
-        setSelectedId(null);
-        setStatus("found");
-      },
-      (err) => setStatus(err.code === err.PERMISSION_DENIED ? "denied" : "error"),
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
-    );
+    setStatus("locating"); setGeoFail(null);
+    getPosition()
+      .then(({ pos, accuracy }) => { setUserPos(pos); setAccuracy(accuracy); setSelectedId(null); setStatus("found"); })
+      .catch((e) => {
+        const kind = e instanceof GeoError ? e.kind : "unavailable";
+        setGeoFail(kind);
+        setStatus(kind === "unsupported" ? "unsupported" : kind === "denied" ? "denied" : "error");
+      });
   }
+  function setManualLocation(p: LatLng) { setUserPos(p); setAccuracy(undefined); setSelectedId(null); setStatus("found"); setGeoFail(null); setPicking(false); }
 
   // Always try the visitor's current location as soon as the page opens.
   useEffect(() => {
@@ -134,7 +135,10 @@ export default function MapPage() {
             {status === "locating" ? <Loader2 size={15} className="spin" /> : <LocateFixed size={15} />}
             {status === "found" ? <Bi bn="লোকেশন আপডেট" en="Update my location" /> : <Bi bn="আমার লোকেশন" en="Use my location" />}
           </button>
-          <span className={status === "denied" || status === "error" ? "sm-note warn" : "sm-note"}>{note}</span>
+          <span className={status === "denied" || status === "error" ? "sm-note warn" : "sm-note"}>
+            {picking ? <Bi bn="ম্যাপে ট্যাপ করে আপনার অবস্থান বসান" en="Tap the map to set your location" /> : geoFail && status !== "found" ? <Bi bn={geoMessage(geoFail).bn} en={geoMessage(geoFail).en} stack /> : note}
+          </span>
+          {geoFail && status !== "found" && !picking && <button type="button" className="sm-locate" onClick={() => setPicking(true)}><Bi bn="ম্যাপে বসান" en="Set on map" /></button>}
         </div>
 
         {userPos && (
@@ -150,13 +154,13 @@ export default function MapPage() {
 
         <div className="sm-layout">
           <div style={{ position: "relative" }}>
-            <SellerMap sellers={mapSellers} color={active.color} userPos={userPos} accuracy={accuracy} selectedId={selectedId} onSelect={setSelectedId} route={routeCoords} follow={follow} navigating={dest !== null}
+            <SellerMap sellers={mapSellers} color={active.color} userPos={userPos} accuracy={accuracy} selectedId={selectedId} onSelect={setSelectedId} picking={picking} onPick={setManualLocation} route={routeCoords} follow={follow} navigating={dest !== null}
               onNavigate={(id) => { const x = allSellers.find((v) => v.id === id); if (x) { setSelectedId(null); setDest(x); } }}
               onReview={(id) => { const x = allSellers.find((v) => v.id === id); if (x && isReviewable(x)) setReviewing(x); }} />
             {dest && (
               <NavPanel key={dest.id} dest={dest} userPos={userPos}
                 onUserPos={(p, acc) => { setUserPos(p); setAccuracy(acc); setStatus("found"); }}
-                onRoute={setRouteCoords} onFollow={setFollow} onClose={endNav} />
+                onRoute={setRouteCoords} onFollow={setFollow} onClose={endNav} onPickLocation={() => setPicking(true)} />
             )}
           </div>
 

@@ -5,6 +5,7 @@ import { ExternalLink, Footprints, Bike, Car, Loader2, Navigation, X } from "luc
 import Bi from "@/components/Bi";
 import { directionsUrl, distanceM, formatDistance, type LatLng, type Seller } from "@/lib/sellers";
 import { fetchRoute, mapboxEnabled, type RouteInfo, type TravelMode } from "@/lib/mapbox";
+import { GeoError, geoMessage, getPosition, type GeoFail } from "@/lib/geo";
 
 const MODES: { id: TravelMode; bn: string; en: string; Icon: typeof Car }[] = [
   { id: "walking", bn: "হেঁটে", en: "Walk", Icon: Footprints },
@@ -18,13 +19,15 @@ const mins = (s: number) => (s < 60 ? "< 1 min" : s < 3600 ? `${Math.round(s / 6
  * In-app directions: route line on our map, step list, and a live "Start" mode that follows the visitor's GPS,
  * advances the instruction and re-routes when they leave the route. No redirect to Google Maps.
  */
-export default function NavPanel({ dest, userPos, onUserPos, onRoute, onFollow, onClose }: {
+export default function NavPanel({ dest, userPos, onUserPos, onRoute, onFollow, onClose, onPickLocation }: {
   dest: Seller;
   userPos: LatLng | null;
   onUserPos: (p: LatLng, accuracy?: number) => void;
   onRoute: (coords: [number, number][] | null) => void;
   onFollow: (f: boolean) => void;
   onClose: () => void;
+  /** Let the visitor tap the map to say where they are (when GPS is unavailable). */
+  onPickLocation?: () => void;
 }) {
   const [mode, setMode] = useState<TravelMode>("walking");
   const [route, setRoute] = useState<RouteInfo | null>(null);
@@ -33,6 +36,8 @@ export default function NavPanel({ dest, userPos, onUserPos, onRoute, onFollow, 
   const [following, setFollowing] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
   const [arrived, setArrived] = useState(false);
+  const [geoFail, setGeoFail] = useState<GeoFail | null>(null);
+  const [tries, setTries] = useState(0);
   const posRef = useRef(userPos);
   const lastReroute = useRef(0);
   const hasPos = Boolean(userPos);
@@ -54,15 +59,15 @@ export default function NavPanel({ dest, userPos, onUserPos, onRoute, onFollow, 
     } finally { setLoading(false); }
   }, [dest, mode, onRoute]);
 
-  // 1) Need the visitor's position first.
+  // 1) Need the visitor's position first (GPS, then a coarser Wi-Fi/network fix).
   useEffect(() => {
-    if (userPos || !navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => onUserPos({ lat: coords.latitude, lng: coords.longitude }, coords.accuracy),
-      () => setError("Location is off. Allow location in your browser to get directions."),
-      { enableHighAccuracy: true, timeout: 12000 }
-    );
-  }, [userPos, onUserPos]);
+    if (userPos) { setGeoFail(null); return; }
+    let live = true;
+    getPosition()
+      .then(({ pos, accuracy }) => { if (live) { setGeoFail(null); onUserPos(pos, accuracy); } })
+      .catch((e) => { if (live) setGeoFail(e instanceof GeoError ? e.kind : "unavailable"); });
+    return () => { live = false; };
+  }, [userPos, onUserPos, tries]);
 
   // 2) Fetch a route when we have a position, and again if the destination or travel mode changes.
   useEffect(() => { if (hasPos) load(); }, [hasPos, load]);
@@ -113,6 +118,15 @@ export default function NavPanel({ dest, userPos, onUserPos, onRoute, onFollow, 
         </div>
       )}
 
+      {geoFail && !userPos && (
+        <div className="geo-help">
+          <p><Bi bn={geoMessage(geoFail).bn} en={geoMessage(geoFail).en} stack /></p>
+          <div className="card-actions">
+            <button type="button" className="detail-link" onClick={() => { setGeoFail(null); setTries((t) => t + 1); }}><Bi bn="আবার চেষ্টা" en="Try again" /></button>
+            {onPickLocation && <button type="button" className="detail-link" onClick={onPickLocation}><Bi bn="ম্যাপে আমার লোকেশন বসান" en="Set my location on the map" /></button>}
+          </div>
+        </div>
+      )}
       {!mapboxEnabled() && <p className="auth-msg">Map token missing, in-app directions are off.</p>}
       {loading && <p className="detail-muted"><Loader2 size={14} className="spin" /> <Bi bn="রুট খোঁজা হচ্ছে…" en="Finding the route…" /></p>}
       {error && (
