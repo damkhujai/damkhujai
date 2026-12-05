@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Award, MessageSquare, Star, Store, Trophy, Zap } from "lucide-react";
+import { ArrowLeft, Award, Gift, MessageSquare, Star, Store, Trophy, Zap } from "lucide-react";
 import Brand from "@/components/Brand";
 import SiteMenu from "@/components/SiteMenu";
 import Avatar from "@/components/Avatar";
 import AdBanner from "@/components/AdBanner";
 import { useSite } from "@/lib/store";
 import { useMounted } from "@/lib/useMounted";
+import { adWinner, PRIZE_WINNERS, split, taka } from "@/lib/bidding";
 import { AREAS, FOOD_TITLES, POINTS, UNIVERSAL, bn, computeBoard, monthStart, weekStart, weeklyHero, type Row } from "@/lib/leaderboard";
 
 type Period = "week" | "month" | "all";
@@ -39,6 +40,7 @@ export default function LeaderboardPage() {
   const from = period === "week" ? wStart : period === "month" ? monthStart(now) : undefined;
   const rows = useMemo(() => computeBoard(data, { from, area: area || undefined }), [data, from, area]);
   const hero = useMemo(() => weeklyHero(data, now), [data, now]);
+  const prize = useMemo(() => adWinner(data, now), [data, now]);
 
   // Everything below depends on the current time, so it is drawn only in the browser (keeps server and browser HTML identical).
   const top3 = rows.slice(0, 3);
@@ -138,6 +140,13 @@ export default function LeaderboardPage() {
         </div>
 
         <aside className="lb-side">
+          {mounted && prize && (
+            <div className="lb-card">
+              <h3 className="bn" lang="bn"><Gift size={16} /> এই সপ্তাহের ভাউচার</h3>
+              <p className="lb-hint bn" lang="bn">এই সপ্তাহের টপ {bn(PRIZE_WINNERS)} কন্ট্রিবিউটর পাবেন {prize.shop.name} থেকে ফ্রি প্রোডাক্ট ভাউচার (পুল {taka(split(prize.bid.amount).prize)})।</p>
+              <Link href="/bidding" className="lb-go bn" lang="bn" style={{ marginTop: 10 }}>বিড ও পুরস্কার দেখুন</Link>
+            </div>
+          )}
           <div className="lb-card">
             <h3 className="bn" lang="bn"><Zap size={16} /> কীভাবে পয়েন্ট পাবেন</h3>
             <div className="lb-earn bn" lang="bn"><span>দোকান যোগ করুন</span><b>{bn(POINTS.shop)} পয়েন্ট</b></div>

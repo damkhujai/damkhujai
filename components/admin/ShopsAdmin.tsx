@@ -10,13 +10,13 @@ import { ratingOf, updateSite, useSite } from "@/lib/store";
 import type { Shop } from "@/lib/data";
 import { num, Panel, type Say } from "@/components/admin/ui";
 
-type Draft = { name: string; category: CategoryId; sub: string; price: string; area: string; address: string; description: string; hours: string; phone: string; tags: string; lat: string; lng: string; rating: string; count: string; hidden: boolean };
+type Draft = { name: string; category: CategoryId; sub: string; price: string; area: string; address: string; description: string; hours: string; phone: string; tags: string; lat: string; lng: string; rating: string; count: string; hidden: boolean; listedBy: "seller" | "public" };
 
-const blank = (): Draft => ({ name: "", category: "food-court", sub: subtypesOf("food-court")[0]?.id ?? "", price: "", area: "ধানমন্ডি", address: "", description: "", hours: "", phone: "", tags: "", lat: "23.7461", lng: "90.3742", rating: "", count: "", hidden: false });
+const blank = (): Draft => ({ name: "", category: "food-court", sub: subtypesOf("food-court")[0]?.id ?? "", price: "", area: "ধানমন্ডি", address: "", description: "", hours: "", phone: "", tags: "", lat: "23.7461", lng: "90.3742", rating: "", count: "", hidden: false, listedBy: "seller" });
 const toDraft = (s: Shop): Draft => ({
   name: s.name, category: s.category, sub: s.sub ?? "", price: s.priceLevel ? String(s.priceLevel) : "", area: s.area ?? "", address: s.address ?? "", description: s.description ?? "",
   hours: s.hours ?? "", phone: s.phone ?? "", tags: (s.tags ?? []).join(", "), lat: String(s.lat), lng: String(s.lng),
-  rating: typeof s.ratingOverride === "number" ? String(s.ratingOverride) : "", count: typeof s.countOverride === "number" ? String(s.countOverride) : "", hidden: Boolean(s.hidden)
+  rating: typeof s.ratingOverride === "number" ? String(s.ratingOverride) : "", count: typeof s.countOverride === "number" ? String(s.countOverride) : "", hidden: Boolean(s.hidden), listedBy: s.listedBy ?? "seller"
 });
 
 function build(d: Draft, base?: Shop): Shop | string {
@@ -33,7 +33,7 @@ function build(d: Draft, base?: Shop): Shop | string {
     name: d.name.trim(), category: d.category, sub: d.sub, priceLevel: d.price ? Number(d.price) : undefined,
     area: t(d.area), address: t(d.address), description: t(d.description), hours: t(d.hours), phone: t(d.phone),
     tags: d.tags.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 6), lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6,
-    ratingOverride: rating, countOverride: count === null ? null : Math.round(count), hidden: d.hidden
+    ratingOverride: rating, countOverride: count === null ? null : Math.round(count), hidden: d.hidden, listedBy: d.listedBy
   };
 }
 
@@ -51,6 +51,7 @@ function ShopForm({ draft, setDraft, onSave, onCancel, saveLabel }: { draft: Dra
       <label className="wide">Name *<input value={draft.name} maxLength={100} onChange={set("name")} /></label>
       <label>Category<select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as CategoryId, sub: subtypesOf(e.target.value as CategoryId)[0]?.id ?? "" })}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
       {subs.length > 0 && <label>Type * (gives the map icon)<select value={draft.sub} onChange={set("sub")}><option value="">Choose a type…</option>{subs.map((x) => <option key={x.id} value={x.id}>{x.bn} · {x.en}</option>)}</select></label>}
+      <label>Listed by<select value={draft.listedBy} onChange={(e) => setDraft({ ...draft, listedBy: e.target.value as "seller" | "public" })}><option value="seller">Seller (the shop owner)</option><option value="public">General person</option></select></label>
       <label>Price<select value={draft.price} onChange={set("price")}><option value="">Not set</option>{PRICE_LEVELS.map((p) => <option key={p.n} value={p.n}>{p.sign} {p.label}</option>)}</select></label>
       <label>Fill location from area<select value="" onChange={(e) => fromArea(e.target.value)}><option value="">Pick a place in Bangladesh…</option>{PLACES.map((a, i) => <option key={`${a.city}-${a.en}`} value={i}>{a.cityBn} · {a.bn} · {a.en}</option>)}</select></label>
       <label>Latitude<input inputMode="decimal" value={draft.lat} onChange={set("lat")} /></label>

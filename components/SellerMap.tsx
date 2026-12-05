@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { directionsUrl, distanceM, formatDistance, priceSign, type LatLng, type Seller } from "@/lib/sellers";
-import { DHAKA, EMPTY_FC, MAPBOX_STYLE, MAPBOX_TOKEN, accuracyCircle, mapboxEnabled } from "@/lib/mapbox";
+import { EMPTY_FC, MAPBOX_STYLE, MAPBOX_TOKEN, accuracyCircle, mapboxEnabled } from "@/lib/mapbox";
 
 type Props = {
   sellers: Seller[];
@@ -84,7 +84,8 @@ function popupContent(s: Seller, userPos: LatLng | null, onReview?: () => void, 
   }
   line([s.area, s.address].filter(Boolean).join(" · "));
   line(s.description);
-  line(priceSign(s.priceLevel) ? `দাম · Price: ${priceSign(s.priceLevel)}` : undefined);
+  line(s.price ? `দাম · Price: ৳${s.price}/-` : undefined);
+  line(!s.price && priceSign(s.priceLevel) ? `দাম · Price: ${priceSign(s.priceLevel)}` : undefined);
   line(s.hours ? `সময় · Hours: ${s.hours}` : undefined);
   line(s.phone ? `ফোন · Phone: ${s.phone}` : undefined);
   if (userPos) line(`আপনার থেকে ${formatDistance(distanceM(userPos, s))} · from you`);
@@ -151,8 +152,9 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
     const map = new mapboxgl.Map({
       container: elRef.current,
       style: MAPBOX_STYLE,
-      center: [DHAKA.lng, DHAKA.lat],
-      zoom: 12
+      // First the whole of Bangladesh; the map zooms into the visitor's location once it is found (see below).
+      center: [90.35, 23.7],
+      zoom: window.innerWidth < 700 ? 5.4 : 6.2
     });
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), controlPos);
     map.addControl(new mapboxgl.FullscreenControl(), controlPos);
@@ -205,19 +207,25 @@ export default function SellerMap({ sellers, color, colorOf, controlPos = "top-r
       markers.current.set(s.id, { marker, pin, seller: s });
     }
 
-    if (navigating) return; // directions are open: keep the route in view, don't re-fit to all pins
-    const points: [number, number][] = sellers.map((s) => [s.lng, s.lat]);
-    if (userPos) points.push([userPos.lng, userPos.lat]);
-    if (points.length > 1) {
-      const bounds = new mapboxgl.LngLatBounds(points[0], points[0]);
-      points.forEach((p) => bounds.extend(p));
-      map.fitBounds(bounds, { padding: 40, maxZoom: 16, duration: 0 });
-    } else if (points.length === 1) {
-      map.jumpTo({ center: points[0], zoom: 15 });
-    } else {
-      map.jumpTo({ center: [DHAKA.lng, DHAKA.lat], zoom: 12 });
+    if (navigating) return; // directions are open: keep the route in view
+    // A short list (e.g. the demo product search) is framed on its own; otherwise the view stays where it is (all of Bangladesh, or the visitor's area).
+    if (sellers.length > 0 && sellers.length <= 10) {
+      const bounds = new mapboxgl.LngLatBounds([sellers[0].lng, sellers[0].lat], [sellers[0].lng, sellers[0].lat]);
+      sellers.forEach((s) => bounds.extend([s.lng, s.lat]));
+      map.fitBounds(bounds, { padding: 70, maxZoom: 14, duration: 1200 });
     }
-  }, [sellers, color, colorOf, userPos, ready, navigating]);
+  }, [sellers, color, colorOf, ready, navigating]);
+
+  // Once the visitor's location is found, zoom in from the country view to it.
+  const sellersCount = useRef(0);
+  useEffect(() => { sellersCount.current = sellers.length; }, [sellers]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !userPos || navigating) return;
+    if (sellersCount.current > 0 && sellersCount.current <= 10) return; // demo search keeps its own framing
+    map.flyTo({ center: [userPos.lng, userPos.lat], zoom: 14, duration: 2800, essential: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userPos, ready]);
 
   // "You are here" marker + accuracy circle.
   useEffect(() => {
