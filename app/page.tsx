@@ -19,11 +19,13 @@ export default function Home() {
       {/* the map; every filter lives behind the single Filter button */}
       <div className="wrap home-map">
         <HomeMap />
+        {/* phones: a slim banner floating on the map, so it is seen without scrolling */}
+        <AdBanner variant="float" />
       </div>
 
-      {/* sponsored slot: only the leaderboard's number 1 can advertise here */}
-      <div className="wrap">
-        <AdBanner />
+      {/* sponsored slot: only the leaderboard's number 1 can advertise here (wider screens; phones use the floating one above) */}
+      <div className="wrap ad-below">
+        <AdBanner below />
       </div>
 
       <footer className="site-footer">

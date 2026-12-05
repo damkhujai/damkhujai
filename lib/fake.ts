@@ -1,8 +1,8 @@
 import type { CategoryId } from "@/lib/sellers";
 import { SUBTYPES, SUB_IDS, subtypesOf } from "@/lib/subtypes";
 import { FOOD_TITLES, POINTS, weekStart } from "@/lib/leaderboard";
-import { DHAKA_PLACES, OTHER_PLACES, type Place } from "@/lib/places";
-import { FEMALE_FACES, MALE_FACES, PROFILES } from "@/lib/profiles";
+import { DHAKA_PLACES, OTHER_PLACES, randomBdPoint, type Place } from "@/lib/places";
+import { FEMALE_FACES, FEMALE_NAMES, MALE_FACES, MALE_NAMES } from "@/lib/profiles";
 import { SAKIB_ID, SAKIB_NAME, defaultAd } from "@/lib/ad";
 import { DEFAULT_TAGLINE } from "@/lib/site";
 import { DEFAULT_VISIBLE_GOOGLE } from "@/lib/filters";
@@ -60,29 +60,32 @@ const randomRating = (r: Rng) => { const x = r(); return x < 0.45 ? 5 : x < 0.78
 export const personName = (r: Rng) => `${pick(r, r() < 0.7 ? MALE : FEMALE)} ${pick(r, LAST)}`;
 
 // ---------- entity makers ----------
-export function makeMember(r: Rng, name?: string): Member {
-  // gender picks both the name and the portrait, so the face always matches the name
-  const female = r() >= 0.7;
+export function makeMember(r: Rng, name?: string, opts: { male?: boolean } = {}): Member {
+  // Names and faces are picked independently. Winners (opts.male) always get a male face.
+  const female = opts.male ? false : r() >= 0.7;
   const face = pick(r, female ? FEMALE_FACES : MALE_FACES);
   const nm = name ?? `${pick(r, female ? FEMALE : MALE)} ${pick(r, LAST)}`;
-  return { id: uid(r, "m"), name: nm, area: pick(r, GEO_AREAS).bn, avatar: face.img, fake: true };
+  return { id: uid(r, "m"), name: nm, area: pick(r, GEO_AREAS).bn, avatar: face, fake: true };
 }
 
-export function makeShop(r: Rng, opts: { category?: CategoryId; sub?: string; ownerId?: string; ts?: number; place?: Place } = {}): Shop {
+export function makeShop(r: Rng, opts: { category?: CategoryId; sub?: string; ownerId?: string; ts?: number; place?: Place; scatter?: boolean } = {}): Shop {
   const w = r();
   const category: CategoryId = opts.category ?? (w < 0.5 ? "food-court" : w < 0.75 ? "local-shops" : w < 0.83 ? "thrifting" : w < 0.89 ? "accessories" : w < 0.95 ? "local-markets" : "others");
   const place = opts.place ?? pickPlace(r);
+  // "scatter" shops are dropped at a random point anywhere in Bangladesh instead of around one of the known places.
+  const spot = opts.scatter ? randomBdPoint(r) : null;
   // Every shop gets a vendor type, so every shop has a map icon.
   const subs = subtypesOf(category);
   const st = (opts.sub ? SUBTYPES.find((x) => x.id === opts.sub) : undefined) ?? pick(r, subs);
   const core = st.bn.replace(/ওয়ালা.*$/, "");
   const owned = st.category === "food-court" || st.category === "local-shops";
-  const name = owned ? `${pick(r, MALE)} ভাইয়ের ${core}${pick(r, SUFFIX)}` : `${place.bn} ${core}${pick(r, SUFFIX)}`;
+  const area = spot ? spot.bn : place.bn, cityBn = spot ? spot.cityBn : place.cityBn;
+  const name = owned ? `${pick(r, MALE)} ভাইয়ের ${core}${pick(r, SUFFIX)}` : `${area} ${core}${pick(r, SUFFIX)}`;
   return {
     id: uid(r, "s"), name, category: st.category, sub: st.id,
-    lat: Math.round((place.lat + between(r, -0.008, 0.008)) * 1e6) / 1e6,
-    lng: Math.round((place.lng + between(r, -0.008, 0.008)) * 1e6) / 1e6,
-    area: place.bn, address: `${place.bn}, ${place.cityBn}`, description: pick(r, DESCRIPTIONS[st.category]), hours: pick(r, HOURS),
+    lat: Math.round((spot ? spot.lat : place.lat + between(r, -0.008, 0.008)) * 1e6) / 1e6,
+    lng: Math.round((spot ? spot.lng : place.lng + between(r, -0.008, 0.008)) * 1e6) / 1e6,
+    area, address: `${area}, ${cityBn}`, description: pick(r, DESCRIPTIONS[st.category]), hours: pick(r, HOURS),
     priceLevel: int(r, 1, 3), createdAt: opts.ts ?? clock(), ownerId: opts.ownerId, fake: true
   };
 }
@@ -175,7 +178,7 @@ function contribute(r: Rng, acc: { reviews: Review[]; contributions: Contributio
   });
 }
 
-/** Fake contributors: `n` brand-new people with their own points (up to ~1,400, always below the top spot), so the leaderboard fills with distinct names. */
+/** Fake contributors: `n` brand-new people with their own points (up to ~570, so they stay below the "নাম তো শুনা হি হোগা" title, which only a few people hold), so the leaderboard fills with distinct names. */
 export function addFakeContributors(d: SiteData, n: number, r: Rng = Math.random): SiteData {
   const members = [...d.members];
   const acc = { reviews: [...d.reviews], contributions: [...d.contributions] };
@@ -183,7 +186,7 @@ export function addFakeContributors(d: SiteData, n: number, r: Rng = Math.random
   for (let i = 0; i < n; i++) {
     const m = makeMember(r);
     members.push(m);
-    contribute(r, acc, live, m, Math.round(30 + r() ** 2.5 * 1400), [0.3, 0.2, 0.5]);
+    contribute(r, acc, live, m, Math.round(30 + r() ** 2.5 * 540), [0.3, 0.2, 0.5]);
   }
   return { ...d, members, reviews: acc.reviews, contributions: acc.contributions };
 }
@@ -195,11 +198,12 @@ export function seedData(): SiteData {
 
 const STARTER_SHOPS = 1000;
 const STARTER_CONTRIBUTORS = 50;
+const STARTER_SCATTER = 700;
 
 function buildSeed(): SiteData {
   const r = seeded(20260905);
   const d: SiteData = {
-    rev: 2,
+    rev: 3,
     ad: defaultAd(),
     settings: {
       tagline: DEFAULT_TAGLINE,
@@ -219,20 +223,38 @@ function buildSeed(): SiteData {
   // ... then shops all over Bangladesh. Every one has a vendor type, so every one has an icon on the map.
   while (d.shops.length < STARTER_SHOPS) d.shops.push(makeShop(r, { ts: clock() - Math.floor(r() * 40) * DAY }));
 
+  // More shops at random coordinates all over the country. They use their own generator, so the shops above stay exactly as they were.
+  // Some of them copy the name of an existing shop (sometimes with a number, like "হাসান ভাইয়ের চানাচুর ২"), the way chains and look-alike shops do.
+  const rs = seeded(20261205);
+  const owners = d.shops.filter((s) => s.name.includes("ভাইয়ের"));
+  for (let i = 0; i < STARTER_SCATTER; i++) {
+    const ts = clock() - Math.floor(rs() * 40) * DAY;
+    if (owners.length && rs() < 0.45) {
+      const base = pick(rs, owners);
+      const x = rs();
+      const copy = makeShop(rs, { category: base.category, sub: base.sub, ts, scatter: true });
+      d.shops.push({ ...copy, name: x < 0.4 ? `${base.name} ২` : x < 0.65 ? `${base.name} ৩` : x < 0.75 ? `${base.name} ৪` : base.name });
+    } else d.shops.push(makeShop(rs, { ts, scatter: true }));
+  }
+
   // the leaderboard: Sakib Al Hasan is number 1, then 49 others with falling scores
-  const members: Member[] = [{ id: SAKIB_ID, name: SAKIB_NAME, area: "ধানমন্ডি", avatar: PROFILES[0].img, fake: true }];
+  const members: Member[] = [{ id: SAKIB_ID, name: SAKIB_NAME, area: "ধানমন্ডি", avatar: MALE_FACES[0], fake: true }];
   const acc = { reviews: d.reviews, contributions: d.contributions };
   contribute(r, acc, d.shops, members[0], 2600, [0.5, 0.3, 0.2], true);
-  // the other 49 use the 49 remaining portraits with their own names, alternating male / female down the board
-  const rest = [...MALE_FACES.slice(1)], fem = [...FEMALE_FACES];
-  const order: typeof PROFILES = [];
-  while (rest.length || fem.length) { if (fem.length) order.push(fem.shift()!); if (rest.length) order.push(rest.shift()!); }
+  // Only the top 4 reach "নাম তো শুনা হি হোগা" (600+ points, 15+ shops); everyone else is এলাকার বড় ভাই or ছোট ভাই.
+  // Names and faces are handed out separately (no need for them to match). The first ten places are men, so winners always have a male face.
+  const maleNames = [...MALE_NAMES], pool = [...MALE_NAMES.slice(10), ...FEMALE_NAMES];
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const TOP = [1700, 1250, 900];
   for (let i = 1; i < STARTER_CONTRIBUTORS; i++) {
-    const face = order[i - 1];
-    const m: Member = { id: uid(r, "m"), name: face.name, area: pick(r, GEO_AREAS).bn, avatar: face.img, fake: true };
+    const topTen = i < 10;
+    const face = topTen ? MALE_FACES[(i * 2) % MALE_FACES.length] : pick(r, r() < 0.65 ? MALE_FACES : FEMALE_FACES);
+    const name = topTen ? maleNames[i - 1] : pool[i - 10];
+    const m: Member = { id: uid(r, "m"), name, area: pick(r, GEO_AREAS).bn, avatar: face, fake: true };
     members.push(m);
-    const p = (i - 1) / (STARTER_CONTRIBUTORS - 1);
-    contribute(r, acc, d.shops, m, Math.round(2000 * (1 - p) ** 3.5 + 25 + r() * 30), [0.25, 0.2, 0.55]);
+    const p = (i - 4) / (STARTER_CONTRIBUTORS - 5);
+    const target = i <= TOP.length ? TOP[i - 1] : Math.round(520 * (1 - p) ** 1.6 + 42 + r() * 18);
+    contribute(r, acc, d.shops, m, target, [0.25, 0.2, 0.55]);
   }
   d.members = members;
 

@@ -5,7 +5,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { updateSite, useSite } from "@/lib/store";
 import { addFakeContributions, uid } from "@/lib/fake";
 import { AREAS, POINTS, bn, computeBoard } from "@/lib/leaderboard";
-import { PROFILES } from "@/lib/profiles";
+import { FEMALE_FACES, MALE_FACES } from "@/lib/profiles";
 import type { Contribution, Member } from "@/lib/data";
 import { Amount, Panel, type Say } from "@/components/admin/ui";
 
@@ -79,7 +79,7 @@ export default function LeaderboardAdmin({ say }: { say: Say }) {
           <label>Ratings only<input type="number" min={0} value={ratings} onChange={(e) => setRatings(e.target.value)} /></label>
           <label>Area<select value={area} onChange={(e) => setArea(e.target.value)}><option value="">Any</option>{AREAS.map((a) => <option key={a.label} value={a.label}>{a.label}</option>)}</select></label>
           <label>When<select value={when} onChange={(e) => setWhen(e.target.value as typeof when)}>{WHEN.map((w) => <option key={w.id} value={w.id}>{w.label}</option>)}</select></label>
-          <label>Face<select value={face} onChange={(e) => setFace(e.target.value)}><option value="">Letter only</option>{PROFILES.map((p) => <option key={p.id} value={p.img}>{p.name} ({p.gender === "m" ? "male" : "female"})</option>)}</select></label>
+          <label>Face<select value={face} onChange={(e) => setFace(e.target.value)}><option value="">Letter only</option>{MALE_FACES.map((f, i) => <option key={f} value={f}>Male face {i + 1}</option>)}{FEMALE_FACES.map((f, i) => <option key={f} value={f}>Female face {i + 1}</option>)}</select></label>
           <label>Custom title (optional)<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. এলাকার বড় ভাই" /></label>
           <div className="ad-actions wide"><button type="button" className="primary-cta" onClick={insert}>Insert</button></div>
         </div>
