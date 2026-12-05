@@ -2,18 +2,20 @@
 
 import { useState, type CSSProperties } from "react";
 import SubIcon from "@/components/SubIcon";
-import { SUBTYPES, subtypesOf } from "@/lib/subtypes";
-import type { CategoryId } from "@/lib/sellers";
+import { SUBTYPES } from "@/lib/subtypes";
 
-/** Second filter row: featured sub-types, the rest behind "See more". Tap a chip again to clear it. */
-export default function SubFilter({ category, value, onChange, className = "" }: { category?: CategoryId | null; value: string | null; onChange: (id: string | null) => void; className?: string }) {
+/**
+ * Vendor-type chips. `visible` is the list the admin chose to show; the rest sit behind "See more"
+ * (or are hidden completely when `allowMore` is false). Tap a chip again to clear it.
+ */
+export default function SubFilter({ visible, allowMore = true, value, onChange, className = "" }: { visible: string[]; allowMore?: boolean; value: string | null; onChange: (id: string | null) => void; className?: string }) {
   const [more, setMore] = useState(false);
-  const all = category ? subtypesOf(category) : SUBTYPES;
-  if (all.length === 0) return null;
-  const hidden = all.filter((s) => !s.featured);
+  const shown = SUBTYPES.filter((s) => visible.includes(s.id));
+  const hidden = allowMore ? SUBTYPES.filter((s) => !visible.includes(s.id)) : [];
+  if (shown.length === 0 && hidden.length === 0) return null;
   // If the chosen one is hidden, keep the row open so it stays visible.
   const open = more || (value !== null && hidden.some((s) => s.id === value));
-  const list = open ? all : all.filter((s) => s.featured);
+  const list = open ? [...shown, ...hidden] : shown;
   return (
     <div className={`sub-row${open ? " open" : ""} ${className}`} role="group" aria-label="Type">
       {list.map((s) => (

@@ -1,11 +1,8 @@
-// Leaderboard maths. Pure functions: raw shops + reviews in, ranked rows out.
-// Points: approved shop 20, written review 5, rating only 2. Reviews on your own shop never count,
-// at most 10 review/rating points per person per day, and only approved shops are counted.
+// Leaderboard maths. Pure functions: the admin's members + contributions in, ranked rows out.
+// Points: shop 20, written review 5, rating only 2. The admin can also insert any points by hand ("bonus").
+import type { Contribution, Member, Shop, SiteData } from "@/lib/data";
 
-export type RawShop = { id: string; owner_id: string; owner_email: string | null; area: string | null; tags: string[] | null; created_at: string; status: string };
-export type RawReview = { shop_id: string; user_id: string; user_email: string | null; rating: number; comment: string | null; created_at: string };
-
-export const POINTS = { shop: 20, review: 5, rating: 2, dailyReviewCap: 10 };
+export const POINTS = { shop: 20, review: 5, rating: 2 };
 
 export type Universal = { title: string; points: number; shops: number };
 export const UNIVERSAL: Universal[] = [
@@ -15,7 +12,7 @@ export const UNIVERSAL: Universal[] = [
   { title: "নাম তো শুনা হি হোগা", points: 600, shops: 15 }
 ];
 
-/** Food & drink titles. `types` are vendor-type ids (lib/subtypes.ts); a title with no types is not earnable yet. */
+/** Food & drink titles. `types` are vendor-type ids (lib/subtypes.ts). */
 export const FOOD_TITLES: { title: string; types: string[] }[] = [
   { title: "চা খোর", types: ["tea-stall"] },
   { title: "মোমো লাভার", types: ["momo"] },
@@ -46,8 +43,6 @@ export const AREAS: { label: string; match: string[] }[] = [
 
 export type Row = { userId: string; name: string; points: number; shops: number; reviews: number; ratings: number; universal: string; foods: string[]; lastTs: number };
 
-type Ev = { userId: string; email: string; ts: number; kind: "shop" | "review" | "rating"; shopId: string; area: string; sub?: string; pts: number };
-
 const HOUR = 3600_000;
 const TZ = 6 * HOUR; // Bangladesh: UTC+6, no daylight saving
 
@@ -61,34 +56,6 @@ export function monthStart(now: number): number {
   const d = new Date(now + TZ);
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - TZ;
 }
-const dayKey = (ts: number) => Math.floor((ts + TZ) / (24 * HOUR));
-
-export function subOf(tags: string[] | null | undefined): string | undefined {
-  return tags?.find((t) => t.startsWith("sub:"))?.slice(4);
-}
-
-function events(shops: RawShop[], reviews: RawReview[]): Ev[] {
-  const byId = new Map(shops.filter((s) => s.status === "approved").map((s) => [s.id, s]));
-  const out: Ev[] = [];
-  for (const s of byId.values()) {
-    out.push({ userId: s.owner_id, email: s.owner_email ?? "", ts: Date.parse(s.created_at), kind: "shop", shopId: s.id, area: s.area ?? "", sub: subOf(s.tags), pts: POINTS.shop });
-  }
-  // Reviews: skip unknown/unapproved shops and self-reviews; apply the per-day cap in time order.
-  const used = new Map<string, number>();
-  for (const r of [...reviews].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))) {
-    const s = byId.get(r.shop_id);
-    if (!s || s.owner_id === r.user_id) continue;
-    const ts = Date.parse(r.created_at);
-    const written = Boolean(r.comment && r.comment.trim());
-    const want = written ? POINTS.review : POINTS.rating;
-    const key = `${r.user_id}|${dayKey(ts)}`;
-    const left = POINTS.dailyReviewCap - (used.get(key) ?? 0);
-    const pts = Math.max(0, Math.min(want, left));
-    used.set(key, (used.get(key) ?? 0) + pts);
-    out.push({ userId: r.user_id, email: r.user_email ?? "", ts, kind: written ? "review" : "rating", shopId: r.shop_id, area: s.area ?? "", sub: subOf(s.tags), pts });
-  }
-  return out;
-}
 
 export function universalTitle(points: number, shops: number): string {
   let t = UNIVERSAL[0].title;
@@ -96,72 +63,65 @@ export function universalTitle(points: number, shops: number): string {
   return t;
 }
 
-function foodTitles(evs: Ev[]): string[] {
+function foodTitles(list: Contribution[], shopById: Map<string, Shop>): string[] {
   const score = new Map<string, number>();
-  const shopsSeen = new Map<string, Set<string>>();
-  for (const e of evs) {
-    const ft = e.sub ? FOOD_TITLES.find((f) => f.types.includes(e.sub!)) : undefined;
+  const seen = new Map<string, Set<string>>();
+  for (const c of list) {
+    if (c.kind === "bonus" || !c.shopId) continue;
+    const sub = shopById.get(c.shopId)?.sub;
+    const ft = sub ? FOOD_TITLES.find((f) => f.types.includes(sub)) : undefined;
     if (!ft) continue;
-    score.set(ft.title, (score.get(ft.title) ?? 0) + (e.kind === "shop" ? FOOD_SHOP_WEIGHT : 1));
-    if (!shopsSeen.has(ft.title)) shopsSeen.set(ft.title, new Set());
-    shopsSeen.get(ft.title)!.add(e.shopId);
+    score.set(ft.title, (score.get(ft.title) ?? 0) + (c.kind === "shop" ? FOOD_SHOP_WEIGHT : 1) * c.count);
+    if (!seen.has(ft.title)) seen.set(ft.title, new Set());
+    seen.get(ft.title)!.add(c.shopId);
   }
   return [...score.entries()]
-    .filter(([t, sc]) => sc >= FOOD_NEEDS.score && (shopsSeen.get(t)?.size ?? 0) >= FOOD_NEEDS.shops)
+    .filter(([t, sc]) => sc >= FOOD_NEEDS.score && (seen.get(t)?.size ?? 0) >= FOOD_NEEDS.shops)
     .sort((a, b) => b[1] - a[1])
     .map(([t]) => t);
 }
 
-const nameFrom = (email: string) => {
-  const n = email.split("@")[0] || "সদস্য";
-  return n.length > 16 ? `${n.slice(0, 16)}…` : n;
-};
-
 export type Window = { from?: number; to?: number; area?: string };
 
 /** Ranked rows for a time window / area. Titles are always all-time so they never flicker between tabs. */
-export function computeBoard(shops: RawShop[], reviews: RawReview[], win: Window = {}, profiles: Record<string, string> = {}): Row[] {
-  const all = events(shops, reviews);
-  const areaOk = (e: Ev) => {
-    if (!win.area) return true;
-    const a = AREAS.find((x) => x.label === win.area);
-    const hay = e.area.toLowerCase();
-    return Boolean(a && a.match.some((m) => hay.includes(m.toLowerCase())));
-  };
-  const inWin = all.filter((e) => (win.from === undefined || e.ts >= win.from) && (win.to === undefined || e.ts < win.to) && areaOk(e));
+export function computeBoard(data: Pick<SiteData, "members" | "contributions" | "shops">, win: Window = {}): Row[] {
+  const members = new Map<string, Member>(data.members.map((m) => [m.id, m]));
+  const shopById = new Map(data.shops.map((s) => [s.id, s]));
+  const area = AREAS.find((a) => a.label === win.area);
 
-  const lifetime = new Map<string, Ev[]>();
-  for (const e of all) { if (!lifetime.has(e.userId)) lifetime.set(e.userId, []); lifetime.get(e.userId)!.push(e); }
+  const areaOk = (c: Contribution, m: Member) => {
+    if (!win.area) return true;
+    const hay = `${(c.shopId && shopById.get(c.shopId)?.area) || m.area || ""}`.toLowerCase();
+    return Boolean(area && area.match.some((x) => hay.includes(x.toLowerCase())));
+  };
+
+  const life = new Map<string, Contribution[]>();
+  for (const c of data.contributions) { if (!life.has(c.memberId)) life.set(c.memberId, []); life.get(c.memberId)!.push(c); }
 
   const rows = new Map<string, Row>();
-  for (const e of inWin) {
-    let r = rows.get(e.userId);
+  for (const c of data.contributions) {
+    const m = members.get(c.memberId);
+    if (!m) continue;
+    if ((win.from !== undefined && c.ts < win.from) || (win.to !== undefined && c.ts >= win.to) || !areaOk(c, m)) continue;
+    let r = rows.get(m.id);
     if (!r) {
-      const life = lifetime.get(e.userId) ?? [];
-      const lp = life.reduce((s, x) => s + x.pts, 0);
-      const ls = life.filter((x) => x.kind === "shop").length;
-      r = { userId: e.userId, name: profiles[e.userId] || nameFrom(e.email), points: 0, shops: 0, reviews: 0, ratings: 0, universal: universalTitle(lp, ls), foods: foodTitles(life).slice(0, 2), lastTs: 0 };
-      rows.set(e.userId, r);
+      const all = life.get(m.id) ?? [];
+      const lp = all.reduce((s, x) => s + x.pts, 0);
+      const ls = all.filter((x) => x.kind === "shop").reduce((s, x) => s + x.count, 0);
+      r = { userId: m.id, name: m.name, points: 0, shops: 0, reviews: 0, ratings: 0, universal: m.title || universalTitle(lp, ls), foods: foodTitles(all, shopById).slice(0, 2), lastTs: 0 };
+      rows.set(m.id, r);
     }
-    r.points += e.pts;
-    if (e.kind === "shop") r.shops++; else if (e.kind === "review") r.reviews++; else r.ratings++;
-    r.lastTs = Math.max(r.lastTs, e.ts);
-    if (!profiles[e.userId] && e.email && r.name === "সদস্য") r.name = nameFrom(e.email);
+    r.points += c.pts;
+    if (c.kind === "shop") r.shops += c.count; else if (c.kind === "review") r.reviews += c.count; else if (c.kind === "rating") r.ratings += c.count;
+    r.lastTs = Math.max(r.lastTs, c.ts);
   }
   return [...rows.values()].filter((r) => r.points > 0).sort((a, b) => b.points - a.points || b.shops - a.shops || a.lastTs - b.lastTs);
 }
 
-/** Last completed week's winner: needs at least one approved shop that week. */
-export function weeklyHero(shops: RawShop[], reviews: RawReview[], now: number, profiles: Record<string, string> = {}): Row | null {
+/** Last completed week's winner (falls back to nobody). */
+export function weeklyHero(data: Pick<SiteData, "members" | "contributions" | "shops">, now: number): Row | null {
   const end = weekStart(now);
-  const start = end - 7 * 24 * HOUR;
-  return computeBoard(shops, reviews, { from: start, to: end }, profiles).find((r) => r.shops > 0) ?? null;
-}
-
-export function nextUniversal(points: number, shops: number): { title: string; needPoints: number; needShops: number; pct: number } | null {
-  const nxt = UNIVERSAL.find((u) => points < u.points || shops < u.shops);
-  if (!nxt) return null;
-  return { title: nxt.title, needPoints: Math.max(0, nxt.points - points), needShops: Math.max(0, nxt.shops - shops), pct: Math.min(100, Math.round((points / Math.max(1, nxt.points)) * 100)) };
+  return computeBoard(data, { from: end - 7 * 24 * HOUR, to: end })[0] ?? null;
 }
 
 export const bn = (n: number | string) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]);

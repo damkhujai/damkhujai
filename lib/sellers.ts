@@ -1,5 +1,3 @@
-import raw from "@/data/sellers.json";
-
 export type CategoryId = "food-court" | "thrifting" | "local-shops" | "accessories" | "local-markets" | "others";
 
 export type Seller = {
@@ -16,7 +14,7 @@ export type Seller = {
   tags?: string[];
   /** Sub-type id from lib/subtypes.ts (e.g. "tea", "phuchka"). */
   sub?: string;
-  /** Average rating (1-5) and review count; only for shops added by sellers. */
+  /** Average rating (1-5) and review count, worked out from the admin's reviews (or typed in by the admin). */
   rating?: number;
   reviewCount?: number;
   /** 1 = budget, 2 = moderate, 3 = premium */
@@ -41,26 +39,6 @@ export const PRICE_LEVELS = [
 export const priceSign = (n?: number) => PRICE_LEVELS.find((p) => p.n === n)?.sign;
 
 export type LatLng = { lat: number; lng: number };
-
-function isValid(s: unknown): s is Seller {
-  if (!s || typeof s !== "object") return false;
-  const x = s as Record<string, unknown>;
-  return (
-    typeof x.id === "string" &&
-    typeof x.name === "string" &&
-    CATEGORIES.some((c) => c.id === x.category) &&
-    typeof x.lat === "number" && x.lat >= -90 && x.lat <= 90 &&
-    typeof x.lng === "number" && x.lng >= -180 && x.lng <= 180
-  );
-}
-
-/** All valid sellers from data/sellers.json. Entries with a bad category or coordinates are skipped. */
-export const ALL_SELLERS: Seller[] = (Array.isArray(raw) ? (raw as unknown[]) : []).filter(isValid);
-
-/** Strict category filter: a seller only ever appears under its own category. */
-export function sellersIn(category: CategoryId): Seller[] {
-  return ALL_SELLERS.filter((s) => s.category === category);
-}
 
 /** Great-circle distance in metres. */
 export function distanceM(a: LatLng, b: LatLng): number {

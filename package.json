@@ -1,6 +1,6 @@
 {
-  "name": "deshi-map",
-  "version": "1.0.0",
+  "name": "deshi-maps",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,7 +9,6 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.45.0",
     "lucide-react": "^0.468.0",
     "mapbox-gl": "^3.9.0",
     "next": "^15.1.0",

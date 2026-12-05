@@ -18,7 +18,7 @@ type Props = {
   accuracy?: number;
   selectedId: string | null;
   onSelect: (id: string) => void;
-  /** Called when the visitor taps "Rate & review" on a seller-added shop. */
+  /** Called when the visitor taps "See reviews" in a shop popup. */
   onReview?: (id: string) => void;
   /** Start in-app directions to this seller (replaces the Google Maps link). */
   onNavigate?: (id: string) => void;
@@ -76,7 +76,7 @@ function popupContent(s: Seller, userPos: LatLng | null, onReview?: () => void, 
     p.textContent = text;
     root.appendChild(p);
   };
-  if (s.id.startsWith("u-")) {
+  {
     const r = document.createElement("p");
     r.className = "sm-popup-rate";
     r.textContent = s.reviewCount && s.rating ? `★ ${s.rating.toFixed(1)} (${s.reviewCount}) · রেটিং · Rating` : "রেটিং নেই · No ratings yet";
@@ -103,11 +103,11 @@ function popupContent(s: Seller, userPos: LatLng | null, onReview?: () => void, 
     a.textContent = "দিকনির্দেশ · Directions ↗";
     root.appendChild(a);
   }
-  if (onReview && s.id.startsWith("u-")) {
+  if (onReview) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "sm-popup-btn";
-    b.textContent = "রিভিউ ও রেটিং · Rate & review";
+    b.textContent = "রিভিউ দেখুন · See reviews";
     b.addEventListener("click", onReview);
     root.appendChild(b);
   }

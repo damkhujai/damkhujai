@@ -11,7 +11,9 @@ import SubIcon from "@/components/SubIcon";
 import ReviewModal from "@/components/ReviewModal";
 import NavPanel from "@/components/NavPanel";
 import { GeoError, geoMessage, getPosition, onPermissionChange, type GeoFail } from "@/lib/geo";
-import { isReviewable, useSellers } from "@/lib/useSellers";
+import { useSellers } from "@/lib/store";
+import { GOOGLE_FILTERS } from "@/lib/filters";
+import { SITE_NAME, SITE_NAME_BN } from "@/lib/site";
 
 // Mapbox touches `window`, so it only loads in the browser.
 const SellerMap = dynamic(() => import("@/components/SellerMap"), {
@@ -21,26 +23,15 @@ const SellerMap = dynamic(() => import("@/components/SellerMap"), {
 
 const DHAKA: LatLng = { lat: 23.8103, lng: 90.4125 };
 
-// Row 2: traditional places, served by the free Google Maps embed.
-const GOOGLE_FILTERS: { bn: string; en: string; query: string }[] = [
-  { bn: "রেস্টুরেন্ট", en: "Restaurants", query: "restaurants" },
-  { bn: "হোটেল", en: "Hotels", query: "hotels" },
-  { bn: "হাসপাতাল", en: "Hospitals", query: "hospitals" },
-  { bn: "ফার্মেসি", en: "Pharmacy", query: "pharmacy" },
-  { bn: "ক্যাফে", en: "Cafes", query: "cafes" },
-  { bn: "মুদি দোকান", en: "Grocery", query: "grocery stores" },
-  { bn: "মোবাইল শপ", en: "Mobile shops", query: "mobile phone shops" },
-  { bn: "এটিএম / ব্যাংক", en: "ATM & Bank", query: "atm bank" },
-  { bn: "মসজিদ", en: "Mosques", query: "mosques" }
-];
-
-const RADII = [{ l: "১ কিমি", m: 1000 }, { l: "৩ কিমি", m: 3000 }, { l: "৫ কিমি", m: 5000 }];
+const RADII = [{ l: "১ কিমি", m: 1000 }, { l: "৩ কিমি", m: 3000 }, { l: "৫ কিমি", m: 5000 }, { l: "সব", m: Infinity }];
 const bnNum = (n: number) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]);
 
 type Locate = "idle" | "locating" | "found" | "denied" | "unsupported" | "error";
 
 export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: string) => void }) {
-  const { sellers: allSellers, reload } = useSellers();
+  const { sellers: allSellers, data } = useSellers();
+  const { settings } = data;
+  const googleChips = GOOGLE_FILTERS.filter((f) => settings.visibleGoogle.includes(f.id));
   const [dest, setDest] = useState<Seller | null>(null);
   const [routeCoords, setRouteCoords] = useState<[number, number][] | null>(null);
   const [follow, setFollow] = useState(false);
@@ -49,7 +40,8 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
 
   // Our own vendor type (null = all of them) ...
   // ... or one of the Google filters. Only one of the two is active at a time.
-  const [google, setGoogle] = useState<number | null>(null);
+  const [google, setGoogle] = useState<string | null>(null);
+  const googleNow = GOOGLE_FILTERS.find((f) => f.id === google) ?? null;
   const [subType, setSubType] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false); // filter drawer (vendor types + Google places)
   const [sheetOpen, setSheetOpen] = useState(false); // nearby sheet: peek / expanded
@@ -104,16 +96,16 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
   const listed = useMemo(() => (userPos ? [...shown].sort((a, b) => distanceM(userPos, a) - distanceM(userPos, b)) : shown), [shown, userPos]);
   const colorOf = useCallback((s: Seller) => subtypeById(s.sub)?.color ?? CATEGORIES.find((c) => c.id === s.category)?.color ?? "#39ff9a", []);
 
-  function pickGoogle(i: number) {
+  function pickGoogle(id: string) {
     setDest(null); setRouteCoords(null); setFollow(false);
-    setGoogle((cur) => (cur === i ? null : i)); // tap again to return to our own map
+    setGoogle((cur) => (cur === id ? null : id)); // tap again to return to our own map
     setSelectedId(null);
   }
 
   // Google embed (no API key needed).
   const here = userPos ?? DHAKA;
   const hereStr = `${here.lat.toFixed(6)},${here.lng.toFixed(6)}`;
-  const term = google !== null ? GOOGLE_FILTERS[google].query : "";
+  const term = googleNow ? googleNow.query : "";
   const q = term ? `${term} near ${hereStr}` : hereStr;
   const GKEY = process.env.NEXT_PUBLIC_GOOGLE_EMBED_KEY || "";
   const embedSrc = GKEY
@@ -138,7 +130,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
   const noLocation = status === "denied" || status === "unsupported" || status === "error";
 
   return (
-    <section className="hm" aria-label="দেশি ম্যাপ · Deshi Map">
+    <section className="hm" aria-label={`${SITE_NAME_BN} · ${SITE_NAME}`}>
       <div className={`hm-frame${!dest && google === null ? " has-sheet" : ""}`}>
         {/* ---- the map itself ---- */}
         {google === null ? (
@@ -158,7 +150,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
               follow={follow}
               navigating={dest !== null}
               onNavigate={(id) => { const x = allSellers.find((v) => v.id === id); if (x) { setSelectedId(null); setDest(x); } }}
-              onReview={(id) => { const s = allSellers.find((x) => x.id === id); if (s && isReviewable(s)) setReviewing(s); }}
+              onReview={(id) => { const s = allSellers.find((x) => x.id === id); if (s) setReviewing(s); }}
             />
           </div>
         ) : (
@@ -189,7 +181,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
           <div className="hm-top">
             <button type="button" className={`hm-filter-btn${filtersOpen ? " on" : ""}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}>
               <SlidersHorizontal size={16} />
-              <span className="bn" lang="bn">ফিল্টার{subType ? ` · ${SUBTYPES.find((x) => x.id === subType)?.bn ?? ""}` : google !== null ? ` · ${GOOGLE_FILTERS[google].bn}` : ""} {filtersOpen ? "▴" : "▾"}</span>
+              <span className="bn" lang="bn">ফিল্টার{subType ? ` · ${SUBTYPES.find((x) => x.id === subType)?.bn ?? ""}` : googleNow ? ` · ${googleNow.bn}` : ""} {filtersOpen ? "▴" : "▾"}</span>
             </button>
             <div className="hm-top-right">
               <button type="button" className="hm-pillbtn" onClick={startPicking}><MapPin size={16} /><span className="bn" lang="bn">ম্যাপে বসান</span></button>
@@ -202,17 +194,30 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
           {filtersOpen && (
             <div className="hm-drawer">
               <div className="hm-drawer-title bn" lang="bn">দোকানের ধরন</div>
-              <SubFilter value={subType} onChange={(id) => { setGoogle(null); setSelectedId(null); setSubType(id); }} className="hm-sub" />
-              <div className="hm-drawer-sep">
-                <div className="hm-drawer-sub bn" lang="bn">সাধারণ স্থান (Google ম্যাপ)</div>
-                <div className="hm-google-row" role="group" aria-label="Google Maps filter">
-                  {GOOGLE_FILTERS.map((f, i) => (
-                    <button key={f.query} type="button" className={`hm-chip${google === i ? " active" : ""}`} aria-pressed={google === i} onClick={() => { pickGoogle(i); setFiltersOpen(false); }}>
-                      <span className="bn" lang="bn">{f.bn}</span>
-                    </button>
-                  ))}
+              <SubFilter visible={settings.visibleSubtypes} allowMore={settings.showSeeMore} value={subType} onChange={(id) => { setGoogle(null); setSelectedId(null); setSubType(id); }} className="hm-sub" />
+              {userPos && (
+                <div className="hm-drawer-sep">
+                  <div className="hm-drawer-sub bn" lang="bn">দূরত্ব</div>
+                  <span className="hm-dist" role="group" aria-label="দূরত্ব">
+                    {RADII.map((r) => <button key={r.l} type="button" className={radius === r.m ? "active" : ""} aria-pressed={radius === r.m} onClick={() => setRadius(r.m)}><span className="bn" lang="bn">{r.l}</span></button>)}
+                  </span>
                 </div>
-              </div>
+              )}
+              {googleChips.length > 0 && (
+                <div className="hm-drawer-sep">
+                  <div className="hm-drawer-sub bn" lang="bn">সাধারণ স্থান (Google ম্যাপ)</div>
+                  <div className="hm-google-row" role="group" aria-label="Google Maps filter">
+                    {googleChips.map((f) => (
+                      <button key={f.id} type="button" className={`hm-chip${google === f.id ? " active" : ""}`} aria-pressed={google === f.id} onClick={() => { pickGoogle(f.id); setFiltersOpen(false); }}>
+                        <span className="bn" lang="bn">{f.bn}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {(subType !== null || google !== null || Number.isFinite(radius)) && (
+                <button type="button" className="hm-clear" onClick={() => { setSubType(null); setGoogle(null); setRadius(Infinity); setSelectedId(null); }}><span className="bn" lang="bn">সব ফিল্টার মুছুন</span></button>
+              )}
             </div>
           )}
         </div>
@@ -255,11 +260,6 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
                 <button type="button" className="hm-handle" aria-label="কাছাকাছি দোকানের তালিকা" aria-expanded={sheetOpen} onClick={() => setSheetOpen((o) => !o)}><i /></button>
                 <div className="hm-sheet-head">
                   <span className="hm-sheet-title bn" lang="bn">কাছাকাছি দোকান ({bnNum(listed.length)})</span>
-                  {userPos && (
-                    <span className="hm-dist" role="group" aria-label="দূরত্ব">
-                      {RADII.map((r) => <button key={r.l} type="button" className={radius === r.m ? "active" : ""} aria-pressed={radius === r.m} onClick={() => setRadius(radius === r.m ? Infinity : r.m)}><span className="bn" lang="bn">{r.l}</span></button>)}
-                    </span>
-                  )}
                 </div>
                 <div className="hm-list">
                   {listed.length === 0 && <p className="hm-empty bn" lang="bn">এখানে কোনো দোকান পাওয়া যায়নি</p>}
@@ -274,7 +274,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
                         </span>
                         <span className="hm-card-side">
                           {userPos && <b>{formatDistance(distanceM(userPos, x))}</b>}
-                          {x.rating ? <em><Star size={11} fill="currentColor" /> {x.rating.toFixed(1)}</em> : null}
+                          {x.rating ? <em><Star size={11} fill="currentColor" /> {x.rating.toFixed(1)}{x.reviewCount ? ` (${bnNum(x.reviewCount)})` : ""}</em> : null}
                         </span>
                       </button>
                     );
@@ -285,7 +285,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
           </div>
         )}
       </div>
-      <ReviewModal seller={reviewing} onClose={() => setReviewing(null)} onChanged={reload} />
+      <ReviewModal seller={reviewing} onClose={() => setReviewing(null)} />
     </section>
   );
 }

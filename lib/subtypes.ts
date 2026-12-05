@@ -3,8 +3,8 @@ import type { CategoryId } from "@/lib/sellers";
 /**
  * Vendor types for the map filter. Pin artwork comes from the "street vendor pins" icon set:
  * a coloured teardrop (PIN_PATH) with a white icon inside (viewBox 0 0 48 52).
- * `featured` ones are visible straight away; the rest sit behind "See more".
- * A seller carries its type as `sub` (data/sellers.json) or a `sub:<id>` tag (seller form / database).
+ * `featured` marks the default selection; the admin portal chooses which types the Filter drawer shows.
+ * A shop carries its type as `sub` (set in the admin portal).
  */
 export type SubType = { id: string; category: CategoryId; bn: string; en: string; featured: boolean; color: string; icon: string };
 
