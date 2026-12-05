@@ -20,7 +20,7 @@ export default function Home() {
       </header>
 
       {/* the map, with our own filters (big) and Google filters (second line) on top */}
-      <div className="wrap">
+      <div className="wrap home-map">
         <HomeMap onLocationFound={setLocation} />
       </div>
 

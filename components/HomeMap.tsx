@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
-import { ExternalLink, Loader2, LocateFixed } from "lucide-react";
+import { ExternalLink, Loader2, LocateFixed, MapPin, SlidersHorizontal, Star } from "lucide-react";
 import Bi from "@/components/Bi";
-import { CATEGORIES, distanceM, type LatLng, type Seller } from "@/lib/sellers";
+import { CATEGORIES, distanceM, formatDistance, type LatLng, type Seller } from "@/lib/sellers";
 import SubFilter from "@/components/SubFilter";
 import { SUBTYPES, subtypeById } from "@/lib/subtypes";
+import SubIcon from "@/components/SubIcon";
 import ReviewModal from "@/components/ReviewModal";
 import NavPanel from "@/components/NavPanel";
 import { GeoError, geoMessage, getPosition, onPermissionChange, type GeoFail } from "@/lib/geo";
@@ -33,7 +34,8 @@ const GOOGLE_FILTERS: { bn: string; en: string; query: string }[] = [
   { bn: "মসজিদ", en: "Mosques", query: "mosques" }
 ];
 
-const RADII = [{ l: "500 m", m: 500 }, { l: "1 km", m: 1000 }, { l: "3 km", m: 3000 }, { l: "5 km", m: 5000 }, { l: "All", m: Infinity }];
+const RADII = [{ l: "১ কিমি", m: 1000 }, { l: "৩ কিমি", m: 3000 }, { l: "৫ কিমি", m: 5000 }];
+const bnNum = (n: number) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]);
 
 type Locate = "idle" | "locating" | "found" | "denied" | "unsupported" | "error";
 
@@ -49,7 +51,8 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
   // ... or one of the Google filters. Only one of the two is active at a time.
   const [google, setGoogle] = useState<number | null>(null);
   const [subType, setSubType] = useState<string | null>(null);
-  const [filtersOpen, setFiltersOpen] = useState(false); // phones: filters sit behind one button
+  const [filtersOpen, setFiltersOpen] = useState(false); // filter drawer (vendor types + Google places)
+  const [sheetOpen, setSheetOpen] = useState(false); // nearby sheet: peek / expanded
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [userPos, setUserPos] = useState<LatLng | null>(null);
@@ -97,6 +100,8 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
     const byCat = subType ? allSellers.filter((s) => s.sub === subType) : allSellers;
     return userPos && Number.isFinite(radius) ? byCat.filter((s) => distanceM(userPos, s) <= radius) : byCat;
   }, [allSellers, subType, userPos, radius]);
+  // Nearest first when we know where the visitor is.
+  const listed = useMemo(() => (userPos ? [...shown].sort((a, b) => distanceM(userPos, a) - distanceM(userPos, b)) : shown), [shown, userPos]);
   const colorOf = useCallback((s: Seller) => subtypeById(s.sub)?.color ?? CATEGORIES.find((c) => c.id === s.category)?.color ?? "#39ff9a", []);
 
   function pickGoogle(i: number) {
@@ -134,7 +139,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
 
   return (
     <section className="hm" aria-label="দেশি ম্যাপ · Deshi Map">
-      <div className="hm-frame">
+      <div className={`hm-frame${!dest && google === null ? " has-sheet" : ""}`}>
         {/* ---- the map itself ---- */}
         {google === null ? (
           <div className="hm-fill">
@@ -179,28 +184,37 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
           </>
         )}
 
-        {/* ---- filters floating over the map ---- */}
+        {/* ---- top controls + filter drawer floating over the map ---- */}
         <div className={`hm-overlay${dest ? " navigating" : ""}`}>
-          <button type="button" className={`hm-filter-toggle${filtersOpen ? " on" : ""}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}>
-            <span className="bn" lang="bn">ফিল্টার{subType ? ` · ${SUBTYPES.find((x) => x.id === subType)?.bn ?? ""}` : google !== null ? ` · ${GOOGLE_FILTERS[google].bn}` : ""} {filtersOpen ? "▴" : "▾"}</span>
-          </button>
-          <div className={`hm-filters${filtersOpen ? " open" : ""}`}>
-          <SubFilter value={subType} onChange={(id) => { setGoogle(null); setSelectedId(null); setSubType(id); }} className="hm-sub" />
-
-          <div className="hm-row hm-google-row" role="group" aria-label="Google Maps filter">
-            {GOOGLE_FILTERS.map((f, i) => (
-              <button
-                key={f.query}
-                type="button"
-                className={`hm-chip${google === i ? " active" : ""}`}
-                aria-pressed={google === i}
-                onClick={() => pickGoogle(i)}
-              >
-                <span className="bn" lang="bn">{f.bn}</span>
+          <div className="hm-top">
+            <button type="button" className={`hm-filter-btn${filtersOpen ? " on" : ""}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}>
+              <SlidersHorizontal size={16} />
+              <span className="bn" lang="bn">ফিল্টার{subType ? ` · ${SUBTYPES.find((x) => x.id === subType)?.bn ?? ""}` : google !== null ? ` · ${GOOGLE_FILTERS[google].bn}` : ""} {filtersOpen ? "▴" : "▾"}</span>
+            </button>
+            <div className="hm-top-right">
+              <button type="button" className="hm-pillbtn" onClick={startPicking}><MapPin size={16} /><span className="bn" lang="bn">ম্যাপে বসান</span></button>
+              <button type="button" className="hm-iconbtn" aria-label="আমার অবস্থান ব্যবহার করুন" onClick={locate} disabled={locating}>
+                {locating ? <Loader2 size={17} className="spin" /> : <LocateFixed size={17} />}
               </button>
-            ))}
+            </div>
           </div>
-          </div>
+
+          {filtersOpen && (
+            <div className="hm-drawer">
+              <div className="hm-drawer-title bn" lang="bn">দোকানের ধরন</div>
+              <SubFilter value={subType} onChange={(id) => { setGoogle(null); setSelectedId(null); setSubType(id); }} className="hm-sub" />
+              <div className="hm-drawer-sep">
+                <div className="hm-drawer-sub bn" lang="bn">সাধারণ স্থান (Google ম্যাপ)</div>
+                <div className="hm-google-row" role="group" aria-label="Google Maps filter">
+                  {GOOGLE_FILTERS.map((f, i) => (
+                    <button key={f.query} type="button" className={`hm-chip${google === i ? " active" : ""}`} aria-pressed={google === i} onClick={() => { pickGoogle(i); setFiltersOpen(false); }}>
+                      <span className="bn" lang="bn">{f.bn}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {google === null && dest && (
@@ -216,49 +230,60 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
           />
         )}
 
-        {/* ---- small status bar at the bottom of the map ---- */}
-        {!dest && <div className="hm-bottom">
-          <button type="button" className="hm-locate" onClick={locate} disabled={locating}>
-            {locating ? <Loader2 size={15} className="spin" /> : <LocateFixed size={15} />}
-            <Bi bn="আমার লোকেশন" en="My location" />
-          </button>
-
-          {google === null ? (
-            <span className="hm-pill">
-              {shown.length === 0 ? (
-                <Bi bn="এখনো কোনো দোকান যোগ হয়নি" en="No shops added yet" />
-              ) : (
-                <Bi bn={`${shown.length}টি দোকান`} en={`${shown.length} ${shown.length === 1 ? "shop" : "shops"}`} />
-              )}
-            </span>
-          ) : (
-            <a className="hm-pill hm-link" href={openSrc} target="_blank" rel="noreferrer">
-              <Bi bn="গুগল ম্যাপে খুলুন" en="Open in Google Maps" /> <ExternalLink size={12} />
-            </a>
-          )}
-
-          {google === null && userPos && (
-            <span className="hm-pill hm-radius" role="group" aria-label="Distance filter">
-              {RADII.map((r) => <button key={r.l} type="button" className={radius === r.m ? "active" : ""} aria-pressed={radius === r.m} onClick={() => setRadius(r.m)}>{r.l}</button>)}
-            </span>
-          )}
-
-          {picking && (
-            <span className="hm-pill warn"><Bi bn="ম্যাপে ট্যাপ করে আপনার অবস্থান বসান" en="Tap the map to set your location" /> <button type="button" className="hm-mini" onClick={() => setPicking(false)}>✕</button></span>
-          )}
-          {google !== null && (
-            <span className="hm-pill">{userPos ? <Bi bn="আপনার লোকেশনের আশেপাশে" en="Near your location" /> : <Bi bn="ঢাকা দেখানো হচ্ছে (লোকেশন বন্ধ)" en="Showing Dhaka (location off)" />}</span>
-          )}
-          {noLocation && !picking && geoFail && (
-            <div className="hm-geo">
-              <Bi bn={geoMessage(geoFail).bn} en={geoMessage(geoFail).en} stack />
-              <div className="hm-geo-actions">
-                <button type="button" onClick={locate}><Bi bn="আবার চেষ্টা" en="Try again" /></button>
-                <button type="button" onClick={startPicking}><Bi bn="ম্যাপে বসান" en="Set on map" /></button>
+        {/* ---- bottom dock: notices + nearby sheet ---- */}
+        {!dest && (
+          <div className="hm-dock">
+            {picking && (
+              <span className="hm-pill warn"><Bi bn="ম্যাপে ট্যাপ করে আপনার অবস্থান বসান" en="Tap the map to set your location" /> <button type="button" className="hm-mini" onClick={() => setPicking(false)}>✕</button></span>
+            )}
+            {noLocation && !picking && geoFail && (
+              <div className="hm-geo">
+                <Bi bn={geoMessage(geoFail).bn} en={geoMessage(geoFail).en} stack />
+                <div className="hm-geo-actions">
+                  <button type="button" onClick={locate}><Bi bn="আবার চেষ্টা" en="Try again" /></button>
+                  <button type="button" onClick={startPicking}><Bi bn="ম্যাপে বসান" en="Set on map" /></button>
+                </div>
               </div>
-            </div>
-          )}
-        </div>}
+            )}
+            {google !== null ? (
+              <div className="hm-sheet">
+                <a className="hm-sheet-link" href={openSrc} target="_blank" rel="noreferrer"><span className="bn" lang="bn">গুগল ম্যাপে খুলুন</span> <ExternalLink size={13} /></a>
+                <span className="hm-sheet-note bn" lang="bn">{userPos ? "আপনার লোকেশনের আশেপাশে" : "ঢাকা দেখানো হচ্ছে (লোকেশন বন্ধ)"}</span>
+              </div>
+            ) : (
+              <div className={`hm-sheet${sheetOpen ? " open" : ""}`}>
+                <button type="button" className="hm-handle" aria-label="কাছাকাছি দোকানের তালিকা" aria-expanded={sheetOpen} onClick={() => setSheetOpen((o) => !o)}><i /></button>
+                <div className="hm-sheet-head">
+                  <span className="hm-sheet-title bn" lang="bn">কাছাকাছি দোকান ({bnNum(listed.length)})</span>
+                  {userPos && (
+                    <span className="hm-dist" role="group" aria-label="দূরত্ব">
+                      {RADII.map((r) => <button key={r.l} type="button" className={radius === r.m ? "active" : ""} aria-pressed={radius === r.m} onClick={() => setRadius(radius === r.m ? Infinity : r.m)}><span className="bn" lang="bn">{r.l}</span></button>)}
+                    </span>
+                  )}
+                </div>
+                <div className="hm-list">
+                  {listed.length === 0 && <p className="hm-empty bn" lang="bn">এখানে কোনো দোকান পাওয়া যায়নি</p>}
+                  {listed.map((x) => {
+                    const t = subtypeById(x.sub);
+                    return (
+                      <button key={x.id} type="button" className={`hm-card${selectedId === x.id ? " on" : ""}`} onClick={() => setSelectedId(x.id)}>
+                        <span className="hm-card-ico">{t ? <SubIcon id={t.id} size={34} /> : <i style={{ background: colorOf(x) }} />}</span>
+                        <span className="hm-card-main">
+                          <strong className="bn" lang="bn">{x.name}</strong>
+                          <small className="bn" lang="bn">{[t?.bn, x.area].filter(Boolean).join(" · ")}</small>
+                        </span>
+                        <span className="hm-card-side">
+                          {userPos && <b>{formatDistance(distanceM(userPos, x))}</b>}
+                          {x.rating ? <em><Star size={11} fill="currentColor" /> {x.rating.toFixed(1)}</em> : null}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <ReviewModal seller={reviewing} onClose={() => setReviewing(null)} onChanged={reload} />
     </section>

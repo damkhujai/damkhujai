@@ -366,7 +366,7 @@ a.nav-cta:hover,a.primary-cta:hover,.search-button:hover:not(:disabled),.search-
 .admin-latlng{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
 /* Phones: filters collapse behind one button so the map keeps its space. Desktop shows them all. */
-.hm-filter-toggle{display:none;align-self:flex-start;pointer-events:auto;border:1px solid var(--neon-edge);background:rgba(11,20,15,.92);color:var(--neon-soft);border-radius:16px;padding:5px 12px;font-size:12px;font-weight:800;backdrop-filter:blur(6px)}
+.hm-filter-toggle{display:none!important;align-self:flex-start;pointer-events:auto;border:1px solid var(--neon-edge);background:rgba(11,20,15,.92);color:var(--neon-soft);border-radius:16px;padding:5px 12px;font-size:12px;font-weight:800;backdrop-filter:blur(6px)}
 .hm-filter-toggle.on{border-color:var(--neon)}
 .hm-filters{display:flex;flex-direction:column;gap:6px;pointer-events:none}
 .hm-filters>*{pointer-events:auto}
@@ -383,3 +383,89 @@ a.nav-cta:hover,a.primary-cta:hover,.search-button:hover:not(:disabled),.search-
 .nav-panel .nav-steps{max-height:110px;overflow-y:auto;flex-shrink:0}
 .nav-panel .card-actions{position:sticky;bottom:-12px;margin:0 -14px -12px;padding:8px 14px 12px;background:rgba(16,25,20,.98);border-top:1px solid var(--line);z-index:2}
 @media(max-width:700px){.nav-panel{max-height:62%}.nav-panel .nav-steps{max-height:80px}}
+
+/* =====================================================================
+   Stitch layout (home): compact header, map with top controls, filter drawer, nearby bottom sheet.
+   Tokens come from the Stitch design (surface / primary / outline-variant).
+   ===================================================================== */
+:root{--st-surface:#0c150e;--st-lowest:#071009;--st-low:#141e16;--st-cont:#18221a;--st-high:#232c24;--st-primary:#22ff88;--st-on-primary:#003919;--st-pc:#005227;--st-on-pc:#c4ffcd;--st-text:#dae6d8;--st-var:#b9cbb9;--st-outline:#2f4a36;--st-tertiary:#ffe08c}
+.hm,.home-head,.hm-sheet,.hm-drawer,.nav-panel{font-family:var(--font-hind),var(--font-bn),system-ui,sans-serif}
+
+/* header */
+.home-head{padding:8px 16px;margin:0 auto;width:100%;max-width:none;background:var(--st-lowest);border-bottom:1px solid var(--st-outline)}
+.home-head .brand{gap:8px;min-width:0}
+.home-head .brand-mark{width:40px;height:40px;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px rgba(34,255,136,.35),0 0 16px rgba(34,255,136,.2)}
+.home-head .brand-mark img{filter:none;border-radius:8px}
+.home-head .brand-word{font:700 16px/1.1 var(--font-hind),var(--font-manrope),sans-serif;letter-spacing:-.01em;color:var(--st-primary);text-shadow:none;min-width:0}
+.home-head .brand-word>span{color:var(--st-primary);text-shadow:none}
+.home-head .brand-word small{font:400 12px/18px var(--font-hind),sans-serif;letter-spacing:0;color:var(--st-var);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
+.home-head .login-btn{background:var(--st-high);color:var(--st-text);border:1px solid var(--st-outline);box-shadow:none;border-radius:9999px;padding:6px 12px;font-size:12px;font-weight:500}
+.home-head .login-btn svg{color:var(--st-primary)}
+.home-head .login-btn:hover{border-color:var(--st-primary);filter:none}
+
+/* map frame */
+.hm-frame{border-radius:16px;border-color:var(--st-outline);height:clamp(520px,calc(100svh - 150px),780px)}
+.hm-overlay{position:absolute;left:0;right:0;top:0;padding:12px;background:none!important;gap:8px;pointer-events:none;display:flex;flex-direction:column}
+.hm-overlay.navigating{display:none}
+.hm-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hm-top-right{display:flex;align-items:center;gap:6px}
+.hm-filter-btn,.hm-pillbtn,.hm-iconbtn{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;background:var(--st-cont);color:var(--st-text);border:1px solid var(--st-outline);border-radius:9999px;font-size:12px;font-weight:500;padding:8px 12px;box-shadow:0 0 0 1px rgba(34,255,136,.12),0 4px 14px rgba(0,0,0,.45);transition:border-color .12s ease-out}
+.hm-filter-btn svg,.hm-pillbtn svg,.hm-iconbtn svg{color:var(--st-primary)}
+.hm-filter-btn:hover,.hm-pillbtn:hover,.hm-iconbtn:hover,.hm-filter-btn.on{border-color:var(--st-primary)}
+.hm-iconbtn{width:36px;height:36px;padding:0;justify-content:center}
+.hm-iconbtn:disabled{opacity:.7;cursor:wait}
+.hm-drawer{pointer-events:auto;align-self:flex-start;width:min(440px,100%);max-height:62%;overflow-y:auto;background:var(--st-cont);border:1px solid var(--st-outline);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -4px 24px rgba(0,0,0,.65),0 0 0 1px rgba(34,255,136,.16)}
+.hm-drawer-title{font-size:14px;font-weight:600;color:var(--st-text)}
+.hm-drawer-sub{font-size:11px;color:var(--st-var);margin-bottom:6px}
+.hm-drawer-sep{border-top:1px solid var(--st-outline);padding-top:10px}
+.hm-drawer .sub-row,.hm-drawer .sub-row.open{max-height:none;overflow:visible}
+.hm-drawer .hm-google-row{display:flex;flex-wrap:wrap;gap:5px;overflow:visible;justify-content:flex-start}
+.hm-drawer .sub-chip,.hm-drawer .hm-chip{background:var(--st-high);border:1px solid var(--st-outline);color:var(--st-var);border-radius:9999px;backdrop-filter:none;box-shadow:none}
+.hm-drawer .hm-chip{padding:5px 11px;font-size:12px;font-weight:500}
+.hm-drawer .sub-chip.active,.hm-drawer .hm-chip.active{background:var(--st-pc);border-color:var(--st-primary);color:var(--st-on-pc)}
+.hm-drawer .sub-chip.sub-more{background:transparent;border:1px dashed var(--st-outline);color:var(--st-primary)}
+
+/* bottom dock + nearby sheet */
+.hm-dock{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;flex-direction:column;gap:8px;align-items:flex-start;pointer-events:none}
+.hm-dock>*{pointer-events:auto}
+.hm-dock>.hm-pill,.hm-dock>.hm-geo{margin:0 12px}
+.hm-sheet{width:100%;background:var(--st-low);border-top:1px solid var(--st-outline);border-radius:24px 24px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.65),0 0 0 1px rgba(34,255,136,.16);padding:6px 16px 12px;display:flex;flex-direction:column;gap:6px}
+.hm-handle{border:0;background:none;padding:4px 0;display:flex;justify-content:center}
+.hm-handle i{display:block;width:40px;height:4px;border-radius:9999px;background:var(--st-outline)}
+.hm-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hm-sheet-title{font-size:14px;font-weight:600;color:var(--st-text)}
+.hm-dist{display:flex;gap:4px}
+.hm-dist button{background:var(--st-cont);color:var(--st-var);border:1px solid var(--st-outline);border-radius:9999px;padding:2px 10px;font-size:12px;font-weight:500}
+.hm-dist button.active{background:var(--st-pc);color:var(--st-on-pc);border-color:var(--st-primary)}
+.hm-list{display:flex;flex-direction:column;gap:6px;max-height:112px;overflow-y:auto;scrollbar-width:none;transition:max-height .24s cubic-bezier(.2,0,0,1)}
+.hm-list::-webkit-scrollbar{display:none}
+.hm-sheet.open .hm-list{max-height:42vh}
+.hm-empty{margin:6px 0;font-size:12px;color:var(--st-var)}
+.hm-card{display:flex;align-items:center;gap:10px;text-align:left;width:100%;background:var(--st-cont);border:1px solid var(--st-outline);border-radius:12px;padding:8px 10px;color:var(--st-text);flex-shrink:0}
+.hm-card:hover,.hm-card.on{border-color:var(--st-primary)}
+.hm-card-ico{width:30px;display:grid;place-items:center;flex-shrink:0}
+.hm-card-ico i{display:block;width:16px;height:16px;border-radius:50%}
+.hm-card-main{display:flex;flex-direction:column;min-width:0;flex:1}
+.hm-card-main strong{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-card-main small{font-size:12px;color:var(--st-var);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-card-side{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex-shrink:0}
+.hm-card-side b{font:600 12px 'Source Code Pro',ui-monospace,monospace;color:var(--st-primary)}
+.hm-card-side em{font-style:normal;font-size:11px;color:var(--st-tertiary);display:inline-flex;align-items:center;gap:2px}
+.hm-sheet-link{display:inline-flex;align-items:center;gap:6px;color:var(--st-primary);font-weight:600;font-size:13px}
+.hm-sheet-note{font-size:12px;color:var(--st-var)}
+/* desktop: the sheet is a left-hand panel instead of a full-width strip */
+@media(min-width:900px){.hm-sheet{width:420px;margin:0 0 12px 12px;border-radius:20px;border:1px solid var(--st-outline)}}
+/* keep Mapbox zoom controls clear of the sheet */
+.hm-frame.has-sheet .mapboxgl-ctrl-bottom-right{margin-bottom:190px}
+@media(min-width:900px){.hm-frame.has-sheet .mapboxgl-ctrl-bottom-right{margin-bottom:0}}
+
+/* phones: map goes edge to edge, like the design */
+@media(max-width:560px){
+  .home-map{width:100%}
+  .home-map .hm-frame{border-radius:0;border-left:0;border-right:0;height:calc(100svh - 58px);min-height:520px}
+}
+
+/* directions panel + popups: same surface tokens */
+.nav-panel{background:var(--st-cont);border-color:var(--st-outline)}
+.nav-panel .card-actions{background:var(--st-cont)}
+.nav-modes button.active,.nav-tabs button.active{background:var(--st-pc);color:var(--st-on-pc);border-color:var(--st-primary)}
