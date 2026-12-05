@@ -198,12 +198,12 @@ export function seedData(): SiteData {
 
 const STARTER_SHOPS = 1000;
 const STARTER_CONTRIBUTORS = 50;
-const STARTER_SCATTER = 700;
+const STARTER_SCATTER = 2200;
 
 function buildSeed(): SiteData {
   const r = seeded(20260905);
   const d: SiteData = {
-    rev: 3,
+    rev: 4,
     ad: defaultAd(),
     settings: {
       tagline: DEFAULT_TAGLINE,

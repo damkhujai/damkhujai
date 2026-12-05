@@ -24,7 +24,7 @@ const SellerMap = dynamic(() => import("@/components/SellerMap"), {
 const DHAKA: LatLng = { lat: 23.8103, lng: 90.4125 };
 
 // With shops all over Bangladesh, only the nearest ones are drawn at once (keeps the map quick).
-const MAX_PINS = 150;
+const MAX_PINS = 200;
 const bnNum = (n: number) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]);
 
 type Locate = "idle" | "locating" | "found" | "denied" | "unsupported" | "error";
@@ -95,7 +95,19 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
   // Nearest first: to the visitor, else to Dhaka. Only the nearest MAX_PINS are drawn.
   const listed = useMemo(() => {
     const from: LatLng = userPos ?? DHAKA;
-    return [...filtered].sort((a, b) => distanceM(from, a) - distanceM(from, b)).slice(0, MAX_PINS);
+    const sorted = [...filtered].sort((a, b) => distanceM(from, a) - distanceM(from, b));
+    // Spread the pins out: at most 2 per small map square (about 450 m), so a crowded corner does not use up every pin and the map looks even.
+    const perCell = new Map<string, number>();
+    const out: Seller[] = [];
+    for (const sh of sorted) {
+      const key = `${Math.round(sh.lat / 0.004)}:${Math.round(sh.lng / 0.004)}`;
+      const n = perCell.get(key) ?? 0;
+      if (n >= 2) continue;
+      perCell.set(key, n + 1);
+      out.push(sh);
+      if (out.length >= MAX_PINS) break;
+    }
+    return out;
   }, [filtered, userPos]);
   const colorOf = useCallback((s: Seller) => subtypeById(s.sub)?.color ?? CATEGORIES.find((c) => c.id === s.category)?.color ?? "#39ff9a", []);
 

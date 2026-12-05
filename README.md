@@ -48,7 +48,7 @@ The starting data is generated in code (`lib/fake.ts`) unless `data/site.json` c
 
 ## Starter data
 
-- 1,700 shops: 1,000 centred on about 25 cities (Dhaka, Chattogram, Sylhet, Rajshahi, Khulna, Barishal, Rangpur, Mymensingh, Cox's Bazar and more), plus 700 more at random coordinates across all 64 districts, some sharing a name with another shop ("… ভাইয়ের চানাচুর ২"). Every shop has a vendor type, and the type gives it its map icon. Shops without a type are removed automatically, and the admin must pick a type for every shop.
+- 1,700 shops: 1,000 centred on about 25 cities (Dhaka, Chattogram, Sylhet, Rajshahi, Khulna, Barishal, Rangpur, Mymensingh, Cox's Bazar and more), plus 2,200 more at random coordinates across all 64 districts, some sharing a name with another shop ("… ভাইয়ের চানাচুর ২"). Every shop has a vendor type, and the type gives it its map icon. Shops without a type are removed automatically, and the admin must pick a type for every shop.
 - A leaderboard of 50 people. Sakib Al Hasan is number 1. Titles follow the ladder: এলাকায় নতুন → এলাকার ছোট ভাই → এলাকার বড় ভাই → নাম তো শুনা হি হোগা. Only the top 4 hold the last title; everyone else is বড় ভাই or ছোট ভাই. Faces are drawn in code (lib/profiles.ts, components/Avatar.tsx), handed out at random, and the first ten places always have male faces.
 - The map draws the 150 nearest shops at a time. Use Filter → শহর to jump to another city.
 - Visitor **Log in** is in the menu but intentionally does not work (no accounts, no database).

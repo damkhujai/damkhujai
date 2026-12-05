@@ -80,10 +80,30 @@ export const DISTRICTS: District[] = [
   D("পটুয়াখালী", 22.3596, 90.329, 0.04), D("বরগুনা", 22.1591, 90.1256, 0.04), D("ঝালকাঠি", 22.6406, 90.1987, 0.04), D("পিরোজপুর", 22.5841, 89.972, 0.04)
 ];
 
-/** A random point somewhere in Bangladesh, named after the nearest district. */
+/** Big cities, where extra random shops are spread over the whole built-up area (not around a few spots). w = how many shops it gets compared to the others. */
+const METROS = [
+  { bn: "ঢাকা", lat: 23.79, lng: 90.395, dLat: 0.1, dLng: 0.075, w: 28 },
+  { bn: "চট্টগ্রাম", lat: 22.35, lng: 91.82, dLat: 0.06, dLng: 0.06, w: 3 },
+  { bn: "সিলেট", lat: 24.9, lng: 91.87, dLat: 0.04, dLng: 0.04, w: 1.5 },
+  { bn: "রাজশাহী", lat: 24.37, lng: 88.61, dLat: 0.04, dLng: 0.04, w: 1.5 },
+  { bn: "খুলনা", lat: 22.82, lng: 89.55, dLat: 0.04, dLng: 0.04, w: 1.5 },
+  { bn: "গাজীপুর", lat: 23.99, lng: 90.4, dLat: 0.05, dLng: 0.05, w: 1.5 },
+  { bn: "নারায়ণগঞ্জ", lat: 23.63, lng: 90.5, dLat: 0.03, dLng: 0.03, w: 1.5 },
+  { bn: "ময়মনসিংহ", lat: 24.75, lng: 90.41, dLat: 0.03, dLng: 0.03, w: 1 },
+  { bn: "রংপুর", lat: 25.74, lng: 89.27, dLat: 0.03, dLng: 0.03, w: 1 },
+  { bn: "বরিশাল", lat: 22.7, lng: 90.36, dLat: 0.03, dLng: 0.03, w: 1 },
+  { bn: "কুমিল্লা", lat: 23.46, lng: 91.18, dLat: 0.03, dLng: 0.03, w: 1 }
+];
+const METRO_W = METROS.reduce((a, m) => a + m.w, 0);
+
+/** A random point somewhere in Bangladesh: about half inside the big cities (spread over the whole city), the rest around any of the 64 districts. */
 export function randomBdPoint(r: () => number): { lat: number; lng: number; bn: string; cityBn: string } {
+  if (r() < 0.6) {
+    let x = r() * METRO_W, m = METROS[0];
+    for (const c of METROS) { if (x < c.w) { m = c; break; } x -= c.w; }
+    return { lat: m.lat + (r() * 2 - 1) * m.dLat, lng: m.lng + (r() * 2 - 1) * m.dLng, bn: m.bn, cityBn: m.bn };
+  }
   const d = DISTRICTS[Math.floor(r() * DISTRICTS.length)];
   const j = d.j ?? 0.09;
-  const lat = d.lat + (r() * 2 - 1) * j, lng = d.lng + (r() * 2 - 1) * j;
-  return { lat, lng, bn: d.bn, cityBn: d.bn };
+  return { lat: d.lat + (r() * 2 - 1) * j, lng: d.lng + (r() * 2 - 1) * j, bn: d.bn, cityBn: d.bn };
 }
