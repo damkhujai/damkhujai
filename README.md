@@ -29,18 +29,10 @@ Open http://localhost:3000. The admin portal is at `/admin` (default password `d
 - **Shops** — add, edit, hide or delete shops. Set the star rating and review count shown for each shop, or leave them empty to use the average of its reviews.
 - **Reviews** — write reviews by hand or generate a batch for one shop (pick the typical star rating).
 - **Leaderboard** — insert a person with any number of points, shops, reviews and ratings; give custom titles; delete entries.
-- **Bidding** — weekly advertising bids in taka. Add bidding windows (Saturday to Friday), add fake bids (count + top amount, e.g. 10 bids with a top of ৳2,000), add a bid by hand, delete bids. Starter windows: 05.12.26–11.12.26 (10 fake bids, top ৳2,000) and 12.12.26–18.12.26 (5 fake bids, top ৳1,500).
-- **Advertisement** — the look of the banner under the map and on the leaderboard (button, link, emoji, colour). The banner always shows the shop with the highest bid of the current week.
+- **Advertisement** — the banner under the map and on the leaderboard. Only the leaderboard's number 1 (last week's winner) can advertise, for the week after. The example banner belongs to Sakib Al Hasan.
 - **Pages** — create extra pages (`/p/your-address`), show them in the menu, publish or keep as draft.
 - **Filters & text** — choose which vendor types and Google place filters appear in the map's Filter drawer, turn "See more" on or off, edit the tagline.
 - **Publish / backup** — export, import, reset.
-
-## Business idea: weekly ad bidding
-
-- Both sellers and general people can list shops on the map (each shop has a *Listed by* tag in the admin).
-- Shop owners bid money, in taka, each week (Saturday to Friday) for the advertisement banner. The page is `/bidding`.
-- The highest bid of the week gets the banner. Its money is split **75% profit** and **25% prizes**: the week's top 3 contributors on the leaderboard each get a voucher for free products from that shop.
-- Only the winning bid is counted for the split. Change `SHARE` in `lib/bidding.ts` to change the 75 / 25.
 
 ## How the data works (no database)
 

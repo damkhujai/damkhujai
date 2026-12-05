@@ -84,8 +84,7 @@ function popupContent(s: Seller, userPos: LatLng | null, onReview?: () => void, 
   }
   line([s.area, s.address].filter(Boolean).join(" · "));
   line(s.description);
-  line(s.price ? `দাম · Price: ৳${s.price}/-` : undefined);
-  line(!s.price && priceSign(s.priceLevel) ? `দাম · Price: ${priceSign(s.priceLevel)}` : undefined);
+  line(priceSign(s.priceLevel) ? `দাম · Price: ${priceSign(s.priceLevel)}` : undefined);
   line(s.hours ? `সময় · Hours: ${s.hours}` : undefined);
   line(s.phone ? `ফোন · Phone: ${s.phone}` : undefined);
   if (userPos) line(`আপনার থেকে ${formatDistance(distanceM(userPos, s))} · from you`);

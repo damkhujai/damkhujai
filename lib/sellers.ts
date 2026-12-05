@@ -19,8 +19,6 @@ export type Seller = {
   reviewCount?: number;
   /** 1 = budget, 2 = moderate, 3 = premium */
   priceLevel?: number;
-  /** Exact price in taka for the product the shop is known for (used by the demo product search). */
-  price?: number;
 };
 
 // NOTE: the ids are stored in the database. food-court = Street Food.

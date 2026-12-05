@@ -24,12 +24,12 @@ const SellerMap = dynamic(() => import("@/components/SellerMap"), {
 const DHAKA: LatLng = { lat: 23.8103, lng: 90.4125 };
 
 // With shops all over Bangladesh, only the nearest ones are drawn at once (keeps the map quick).
-const MAX_PINS = 300;
+const MAX_PINS = 200;
 const bnNum = (n: number) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]);
 
 type Locate = "idle" | "locating" | "found" | "denied" | "unsupported" | "error";
 
-export default function HomeMap({ onLocationFound, demoIds }: { onLocationFound?: (text: string) => void; /** When set, only these shops are shown (the demo product search). */ demoIds?: string[] | null }) {
+export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: string) => void }) {
   const { sellers: allSellers, data } = useSellers();
   const { settings } = data;
   const suggestions = SUBTYPES.filter((t) => settings.visibleSubtypes.includes(t.id)).slice(0, 10);
@@ -90,27 +90,25 @@ export default function HomeMap({ onLocationFound, demoIds }: { onLocationFound?
   }, [locate]);
 
   const filtered: Seller[] = useMemo(() => {
-    if (demoIds && demoIds.length) return allSellers.filter((s) => demoIds.includes(s.id));
     return subType ? allSellers.filter((s) => s.sub === subType) : allSellers;
-  }, [allSellers, subType, demoIds]);
-  // Pins are spread over the whole country: shops are grouped into ~28 km squares and each square gets a few pins,
-  // nearest squares first (to the visitor, else to Dhaka). So Dhaka never uses up every pin.
+  }, [allSellers, subType]);
+  // Nearest first: to the visitor, else to Dhaka. Only the nearest MAX_PINS are drawn.
   const listed = useMemo(() => {
-    if (demoIds && demoIds.length) return filtered; // demo search: just the matching shops
     const from: LatLng = userPos ?? DHAKA;
     const sorted = [...filtered].sort((a, b) => distanceM(from, a) - distanceM(from, b));
+    // Spread the pins out: at most 2 per small map square (about 450 m), so a crowded corner does not use up every pin and the map looks even.
     const perCell = new Map<string, number>();
     const out: Seller[] = [];
     for (const sh of sorted) {
-      const key = `${Math.round(sh.lat / 0.25)}:${Math.round(sh.lng / 0.25)}`;
+      const key = `${Math.round(sh.lat / 0.004)}:${Math.round(sh.lng / 0.004)}`;
       const n = perCell.get(key) ?? 0;
-      if (n >= 3) continue;
+      if (n >= 2) continue;
       perCell.set(key, n + 1);
       out.push(sh);
       if (out.length >= MAX_PINS) break;
     }
     return out;
-  }, [filtered, userPos, demoIds]);
+  }, [filtered, userPos]);
   const colorOf = useCallback((s: Seller) => subtypeById(s.sub)?.color ?? CATEGORIES.find((c) => c.id === s.category)?.color ?? "#39ff9a", []);
 
   function pickGoogle(id: string) {

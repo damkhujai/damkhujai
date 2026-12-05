@@ -12,8 +12,6 @@ export type Shop = Omit<Seller, "rating" | "reviewCount"> & {
   /** Fake/typed-in review count. Leave empty to use the number of reviews. */
   countOverride?: number | null;
   ownerId?: string;
-  /** Who put the shop on the map: the seller (owner) or a general visitor. Both can list shops. */
-  listedBy?: "seller" | "public";
   fake?: boolean;
 };
 
@@ -34,18 +32,12 @@ export type Settings = {
   leaderboardNote: string;
 };
 
-/** Look of the sponsored banner under the map. Its text and shop come from the week's highest bid (see lib/bidding.ts). */
-export type Ad = { enabled: boolean; cta: string; link: string; emoji: string; accent: string };
-
-/** One weekly advertising bid by a shop owner. `amount` is in taka. `weekStart` = Saturday 00:00 (Bangladesh) of the bidding week. */
-export type Bid = { id: string; weekStart: number; shopId: string; amount: number; headline?: string; fake?: boolean };
+/** The sponsored banner under the map. Only the leaderboard's weekly #1 (the "hero") can use it, for the week after they win. */
+export type Ad = { enabled: boolean; ownerId: string; brand: string; headline: string; text: string; cta: string; link: string; emoji: string; accent: string };
 
 export type SiteData = {
   rev: number;
   ad: Ad;
-  /** weekly bidding windows (week start timestamps) and the bids placed in them */
-  bidWeeks: number[];
-  bids: Bid[];
   settings: Settings;
   shops: Shop[];
   reviews: Review[];

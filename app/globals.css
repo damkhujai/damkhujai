@@ -630,22 +630,3 @@ a.nav-cta:hover,a.primary-cta:hover,.search-button:hover:not(:disabled),.search-
 .hm-suggest .sub-chip{flex:0 0 auto;white-space:nowrap;background:var(--st-cont);box-shadow:0 2px 10px rgba(0,0,0,.45);padding:4px 11px 4px 6px;font-size:12px}
 .hm-suggest .sub-chip.active{background:color-mix(in srgb,var(--c) 28%,var(--st-cont))}
 @media(max-width:700px){.ad-float{top:104px}}
-
-/* ---- Weekly ad bidding (/bidding) ---- */
-.bid-split{display:flex;gap:10px;flex-wrap:wrap}
-.bid-split div{display:flex;flex-direction:column;gap:2px;min-width:110px;padding:8px 12px;border-radius:12px;background:var(--st-lowest,#071009);border:1px solid var(--st-outline,#2f4a36)}
-.bid-split b{font-size:16px;color:var(--st-primary,#22ff88)}
-.bid-split span{font-size:11px;color:var(--st-var,#b9cbb9)}
-.lb-tabs[aria-label]{flex-wrap:wrap}
-.lb-card .lb-row{background:var(--st-low,#141e16)}
-
-/* ---- demo product search (below the map) ---- */
-.demo-search{margin:14px 0 6px;padding:14px;border:1px solid var(--line);border-radius:16px;background:rgba(10,16,13,.6);display:flex;flex-direction:column;gap:10px}
-.demo-input{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04)}
-.demo-input input{flex:1;min-width:0;background:none;border:0;outline:0;color:inherit;font:inherit;font-size:15px}
-.demo-hint{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;opacity:.95}
-.demo-btn{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;padding:7px 14px;border-radius:999px;border:1px solid #39ff9a;background:rgba(57,255,154,.1);color:inherit;font:inherit;font-size:13px;cursor:pointer}
-.demo-btn.on,.demo-btn:hover{background:rgba(57,255,154,.28)}
-.demo-btn span{opacity:.85}
-.demo-result{margin:0;font-size:13px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.demo-clear{background:none;border:1px solid var(--line);border-radius:999px;color:inherit;padding:2px 10px;cursor:pointer;font-size:12px}

@@ -14,14 +14,12 @@ import PagesAdmin from "@/components/admin/PagesAdmin";
 import SettingsAdmin from "@/components/admin/SettingsAdmin";
 import DataAdmin from "@/components/admin/DataAdmin";
 import AdAdmin from "@/components/admin/AdAdmin";
-import BiddingAdmin from "@/components/admin/BiddingAdmin";
 
 const TABS = [
   { id: "fake", label: "Fake data" },
   { id: "shops", label: "Shops" },
   { id: "reviews", label: "Reviews" },
   { id: "leaderboard", label: "Leaderboard" },
-  { id: "bidding", label: "Bidding" },
   { id: "ad", label: "Advertisement" },
   { id: "pages", label: "Pages" },
   { id: "settings", label: "Filters & text" },
@@ -82,7 +80,6 @@ export default function AdminPage() {
             {tab === "shops" && <ShopsAdmin say={say} goReviews={(id) => { setReviewShop(id); setTab("reviews"); }} />}
             {tab === "reviews" && <ReviewsAdmin say={say} shopId={reviewShop} setShopId={setReviewShop} />}
             {tab === "leaderboard" && <LeaderboardAdmin say={say} />}
-            {tab === "bidding" && <BiddingAdmin say={say} />}
             {tab === "ad" && <AdAdmin say={say} />}
             {tab === "pages" && <PagesAdmin say={say} />}
             {tab === "settings" && <SettingsAdmin say={say} />}

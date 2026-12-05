@@ -4,7 +4,6 @@ import { FOOD_TITLES, POINTS, weekStart } from "@/lib/leaderboard";
 import { DHAKA_PLACES, OTHER_PLACES, randomBdPoint, type Place } from "@/lib/places";
 import { FEMALE_FACES, FEMALE_NAMES, MALE_FACES, MALE_NAMES } from "@/lib/profiles";
 import { SAKIB_ID, SAKIB_NAME, defaultAd } from "@/lib/ad";
-import { DEFAULT_WEEKS, makeFakeBids } from "@/lib/bidding";
 import { DEFAULT_TAGLINE } from "@/lib/site";
 import { DEFAULT_VISIBLE_GOOGLE } from "@/lib/filters";
 import type { Contribution, Member, Review, Shop, SiteData } from "@/lib/data";
@@ -33,8 +32,8 @@ const clock = () => Date.now();
 
 // ---------- Bangla word lists ----------
 export const GEO_AREAS = DHAKA_PLACES;
-/** About 12% of starter shops are in Dhaka, the rest are spread over the other cities. */
-export const pickPlace = (r: Rng): Place => (r() < 0.12 ? pick(r, DHAKA_PLACES) : pick(r, OTHER_PLACES));
+/** About 40% of starter shops are in Dhaka, the rest are spread over the other cities. */
+export const pickPlace = (r: Rng): Place => (r() < 0.4 ? pick(r, DHAKA_PLACES) : pick(r, OTHER_PLACES));
 const MALE = ["রহিম", "করিম", "সালাম", "জব্বার", "মিন্টু", "হাসান", "রুবেল", "শরীফ", "বাবুল", "কামাল", "নাসির", "জামাল", "সুমন", "রনি", "আলম", "মামুন", "ফারুক", "তারেক", "মাহবুব", "সোহেল"];
 const FEMALE = ["নুসরাত", "তানিয়া", "সাদিয়া", "মৌসুমী", "ফারিয়া", "জান্নাত", "সুমাইয়া", "নাজিয়া", "রিমা", "শিউলি"];
 const LAST = ["আহমেদ", "হোসেন", "ইসলাম", "খান", "রহমান", "চৌধুরী", "সরকার", "মিয়া", "উদ্দিন", "আক্তার", "সিদ্দিকী", "দাস"];
@@ -87,7 +86,7 @@ export function makeShop(r: Rng, opts: { category?: CategoryId; sub?: string; ow
     lat: Math.round((spot ? spot.lat : place.lat + between(r, -0.008, 0.008)) * 1e6) / 1e6,
     lng: Math.round((spot ? spot.lng : place.lng + between(r, -0.008, 0.008)) * 1e6) / 1e6,
     area, address: `${area}, ${cityBn}`, description: pick(r, DESCRIPTIONS[st.category]), hours: pick(r, HOURS),
-    priceLevel: int(r, 1, 3), createdAt: opts.ts ?? clock(), ownerId: opts.ownerId, listedBy: opts.ownerId ? "public" : "seller", fake: true
+    priceLevel: int(r, 1, 3), createdAt: opts.ts ?? clock(), ownerId: opts.ownerId, fake: true
   };
 }
 
@@ -192,29 +191,10 @@ export function addFakeContributors(d: SiteData, n: number, r: Rng = Math.random
   return { ...d, members, reviews: acc.reviews, contributions: acc.contributions };
 }
 
-/** Starter bids for the two bidding windows: 10 bids (top ৳2,000) for 05.12.26–11.12.26 and 5 bids (top ৳1,500) for the week after. */
-export function defaultBids(shops: Shop[]): Pick<SiteData, "bidWeeks" | "bids"> {
-  const r = seeded(20261206), taken = new Set<string>();
-  const one = DEFAULT_WEEKS[0], two = DEFAULT_WEEKS[1];
-  const a = makeFakeBids(shops, one, 10, 2000, r, taken);
-  a.forEach((b) => taken.add(b.shopId));
-  const b = makeFakeBids(shops, two, 5, 1500, r, taken);
-  return { bidWeeks: [...DEFAULT_WEEKS], bids: [...a, ...b] };
-}
-
 // ---------- starter data ----------
 export function seedData(): SiteData {
   return buildSeed();
 }
-
-/** The four Dhaka fuchka stalls shown by the demo product search (price ৳40). */
-export const DEMO_FUCHKA = [
-  { name: "ধানমন্ডি লেকের ফুচকা কর্নার", area: "ধানমন্ডি", lat: 23.7465, lng: 90.3760 },
-  { name: "গুলশান ১ মোড়ের ফুচকা হাউস", area: "গুলশান", lat: 23.7808, lng: 90.4166 },
-  { name: "মিরপুর ১০ ফুচকা স্পেশাল", area: "মিরপুর", lat: 23.8069, lng: 90.3687 },
-  { name: "উত্তরা ৩ নম্বর সেক্টর ফুচকা", area: "উত্তরা", lat: 23.8643, lng: 90.3997 }
-] as const;
-export const DEMO_PRODUCT = { id: "fuchka", bn: "ফুচকা", en: "Fuchka", price: 40, place: "Dhaka", placeBn: "ঢাকা" } as const;
 
 const STARTER_SHOPS = 1000;
 const STARTER_CONTRIBUTORS = 50;
@@ -223,9 +203,8 @@ const STARTER_SCATTER = 2200;
 function buildSeed(): SiteData {
   const r = seeded(20260905);
   const d: SiteData = {
-    rev: 5,
+    rev: 4,
     ad: defaultAd(),
-    bidWeeks: [], bids: [],
     settings: {
       tagline: DEFAULT_TAGLINE,
       visibleSubtypes: SUBTYPES.filter((s) => s.featured).map((s) => s.id),
@@ -239,17 +218,10 @@ function buildSeed(): SiteData {
         body: "# দেশি ম্যাপস কী?\nদেশি ম্যাপস বাংলাদেশের স্ট্রিট ফুড, থ্রিফটিং শপ আর পাড়ার দরকারি দোকান এক ম্যাপে খুঁজে পাওয়ার জায়গা।\n\n# কীভাবে কাজ করে\n- ম্যাপ খুলুন, লোকেশন দিন\n- ফিল্টার থেকে পছন্দের দোকানের ধরন বাছুন\n- রিভিউ দেখে যাওয়ার সিদ্ধান্ত নিন\n\nএই সাইটের সব তথ্য ডেমো।" }
     ]
   };
-  // one shop of every vendor type (in cities across Bangladesh), so every filter shows something ...
-  for (const s of SUBTYPES) d.shops.push(makeShop(r, { category: s.category, sub: s.id, ts: clock() - 20 * DAY, place: pick(r, OTHER_PLACES) }));
+  // one shop of every vendor type (in Dhaka), so every filter shows something ...
+  for (const s of SUBTYPES) d.shops.push(makeShop(r, { category: s.category, sub: s.id, ts: clock() - 20 * DAY, place: pick(r, DHAKA_PLACES) }));
   // ... then shops all over Bangladesh. Every one has a vendor type, so every one has an icon on the map.
   while (d.shops.length < STARTER_SHOPS) d.shops.push(makeShop(r, { ts: clock() - Math.floor(r() * 40) * DAY }));
-
-  // Demo shops for the "Fuchka · ৳40 · Dhaka" product search on the home page: four fuchka stalls in Dhaka that all sell at 40 taka.
-  DEMO_FUCHKA.forEach((f, i) => d.shops.push({
-    id: `s_demo_fuchka_${i + 1}`, name: f.name, category: "food-court", sub: "fuchka", lat: f.lat, lng: f.lng,
-    area: f.area, address: `${f.area}, ঢাকা`, description: "ফুচকা ৪০ টাকা প্লেট — টক-ঝাল-মিষ্টির পারফেক্ট মিশেল।", hours: HOURS[i % HOURS.length],
-    priceLevel: 1, price: 40, createdAt: clock() - 3 * DAY, listedBy: "seller", fake: true
-  }));
 
   // More shops at random coordinates all over the country. They use their own generator, so the shops above stay exactly as they were.
   // Some of them copy the name of an existing shop (sometimes with a number, like "হাসান ভাইয়ের চানাচুর ২"), the way chains and look-alike shops do.
@@ -285,7 +257,6 @@ function buildSeed(): SiteData {
     contribute(r, acc, d.shops, m, target, [0.25, 0.2, 0.55]);
   }
   d.members = members;
-  Object.assign(d, defaultBids(d.shops));
 
   for (const s of d.shops) if (r() < 0.75) for (let k = int(r, 1, 3); k > 0; k--) d.reviews.push(makeReview(r, s.id));
   return d;

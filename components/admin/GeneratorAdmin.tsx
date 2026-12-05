@@ -13,10 +13,10 @@ export default function GeneratorAdmin({ say }: { say: Say }) {
   const [avg, setAvg] = useState("");
   const [days, setDays] = useState("12");
 
-  const fakeCount = data.shops.filter((s) => s.fake).length + data.reviews.filter((r) => r.fake).length + data.members.filter((m) => m.fake).length + data.contributions.filter((c) => c.fake).length + data.bids.filter((b) => b.fake).length;
+  const fakeCount = data.shops.filter((s) => s.fake).length + data.reviews.filter((r) => r.fake).length + data.members.filter((m) => m.fake).length + data.contributions.filter((c) => c.fake).length;
 
   function clearFake() {
-    if (!confirm("Remove every fake shop, review, member, contribution and bid? Things you typed in yourself stay.")) return;
+    if (!confirm("Remove every fake shop, review, member and contribution? Things you typed in yourself stay.")) return;
     updateSite((d) => {
       const shops = d.shops.filter((s) => !s.fake);
       const ids = new Set(shops.map((s) => s.id));
@@ -25,8 +25,7 @@ export default function GeneratorAdmin({ say }: { say: Say }) {
       return {
         ...d, shops, members,
         reviews: d.reviews.filter((r) => !r.fake && ids.has(r.shopId)),
-        contributions: d.contributions.filter((c) => !c.fake && mids.has(c.memberId)),
-        bids: d.bids.filter((b) => !b.fake && ids.has(b.shopId))
+        contributions: d.contributions.filter((c) => !c.fake && mids.has(c.memberId))
       };
     });
     say("Removed all fake data.");
@@ -77,7 +76,7 @@ export default function GeneratorAdmin({ say }: { say: Say }) {
         </Panel>
       </div>
 
-      <Panel title="Right now" hint={`${data.shops.length} shops · ${data.reviews.length} reviews · ${data.members.length} members · ${data.contributions.length} contributions · ${data.bids.length} bids · ${data.pages.length} pages`}>
+      <Panel title="Right now" hint={`${data.shops.length} shops · ${data.reviews.length} reviews · ${data.members.length} members · ${data.contributions.length} contributions · ${data.pages.length} pages`}>
         <div className="ad-actions">
           <button type="button" className="detail-link" disabled={fakeCount === 0} onClick={clearFake}>Remove all fake data ({fakeCount})</button>
         </div>

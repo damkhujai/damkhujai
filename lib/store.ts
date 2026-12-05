@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import published from "@/data/site.json";
-import { defaultBids, seedData } from "@/lib/fake";
+import { seedData } from "@/lib/fake";
 import { defaultAd } from "@/lib/ad";
 import { SUB_IDS } from "@/lib/subtypes";
 import type { Review, Shop, SiteData } from "@/lib/data";
@@ -21,13 +21,9 @@ type Stored = { baseRev: number; data: SiteData };
 function normalize(d: SiteData): SiteData {
   const shops = d.shops.filter((s) => SUB_IDS.has(s.sub ?? ""));
   const ids = new Set(shops.map((s) => s.id));
-  // exports from before bidding existed get the starter bids; others keep theirs (minus bids for shops that no longer exist)
-  const start = Array.isArray(d.bids) ? null : defaultBids(shops);
   return {
     ...d,
     ad: d.ad ?? defaultAd(),
-    bidWeeks: start ? start.bidWeeks : d.bidWeeks ?? [],
-    bids: (start ? start.bids : d.bids).filter((b) => ids.has(b.shopId)),
     shops,
     reviews: d.reviews.filter((r) => ids.has(r.shopId)),
     contributions: d.contributions.filter((c) => !c.shopId || ids.has(c.shopId))
@@ -119,8 +115,8 @@ export function useSellers(): { sellers: Seller[]; data: SiteData } {
   const data = useSite();
   const sellers: Seller[] = data.shops.filter((s) => !s.hidden).map((s) => {
     const { avg, n } = ratingOf(s, data.reviews);
-    const { createdAt, hidden, ratingOverride, countOverride, ownerId, listedBy, fake, ...rest } = s;
-    void createdAt; void hidden; void ratingOverride; void countOverride; void ownerId; void listedBy; void fake;
+    const { createdAt, hidden, ratingOverride, countOverride, ownerId, fake, ...rest } = s;
+    void createdAt; void hidden; void ratingOverride; void countOverride; void ownerId; void fake;
     return { ...rest, rating: avg > 0 ? avg : undefined, reviewCount: n };
   });
   return { sellers, data };
