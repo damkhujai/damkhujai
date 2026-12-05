@@ -630,3 +630,11 @@ a.nav-cta:hover,a.primary-cta:hover,.search-button:hover:not(:disabled),.search-
 .hm-suggest .sub-chip{flex:0 0 auto;white-space:nowrap;background:var(--st-cont);box-shadow:0 2px 10px rgba(0,0,0,.45);padding:4px 11px 4px 6px;font-size:12px}
 .hm-suggest .sub-chip.active{background:color-mix(in srgb,var(--c) 28%,var(--st-cont))}
 @media(max-width:700px){.ad-float{top:104px}}
+
+/* ---- Weekly ad bidding (/bidding) ---- */
+.bid-split{display:flex;gap:10px;flex-wrap:wrap}
+.bid-split div{display:flex;flex-direction:column;gap:2px;min-width:110px;padding:8px 12px;border-radius:12px;background:var(--st-lowest,#071009);border:1px solid var(--st-outline,#2f4a36)}
+.bid-split b{font-size:16px;color:var(--st-primary,#22ff88)}
+.bid-split span{font-size:11px;color:var(--st-var,#b9cbb9)}
+.lb-tabs[aria-label]{flex-wrap:wrap}
+.lb-card .lb-row{background:var(--st-low,#141e16)}

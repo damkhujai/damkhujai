@@ -4,6 +4,7 @@ import { FOOD_TITLES, POINTS, weekStart } from "@/lib/leaderboard";
 import { DHAKA_PLACES, OTHER_PLACES, randomBdPoint, type Place } from "@/lib/places";
 import { FEMALE_FACES, FEMALE_NAMES, MALE_FACES, MALE_NAMES } from "@/lib/profiles";
 import { SAKIB_ID, SAKIB_NAME, defaultAd } from "@/lib/ad";
+import { DEFAULT_WEEKS, makeFakeBids } from "@/lib/bidding";
 import { DEFAULT_TAGLINE } from "@/lib/site";
 import { DEFAULT_VISIBLE_GOOGLE } from "@/lib/filters";
 import type { Contribution, Member, Review, Shop, SiteData } from "@/lib/data";
@@ -86,7 +87,7 @@ export function makeShop(r: Rng, opts: { category?: CategoryId; sub?: string; ow
     lat: Math.round((spot ? spot.lat : place.lat + between(r, -0.008, 0.008)) * 1e6) / 1e6,
     lng: Math.round((spot ? spot.lng : place.lng + between(r, -0.008, 0.008)) * 1e6) / 1e6,
     area, address: `${area}, ${cityBn}`, description: pick(r, DESCRIPTIONS[st.category]), hours: pick(r, HOURS),
-    priceLevel: int(r, 1, 3), createdAt: opts.ts ?? clock(), ownerId: opts.ownerId, fake: true
+    priceLevel: int(r, 1, 3), createdAt: opts.ts ?? clock(), ownerId: opts.ownerId, listedBy: opts.ownerId ? "public" : "seller", fake: true
   };
 }
 
@@ -191,6 +192,16 @@ export function addFakeContributors(d: SiteData, n: number, r: Rng = Math.random
   return { ...d, members, reviews: acc.reviews, contributions: acc.contributions };
 }
 
+/** Starter bids for the two bidding windows: 10 bids (top ৳2,000) for 05.12.26–11.12.26 and 5 bids (top ৳1,500) for the week after. */
+export function defaultBids(shops: Shop[]): Pick<SiteData, "bidWeeks" | "bids"> {
+  const r = seeded(20261206), taken = new Set<string>();
+  const one = DEFAULT_WEEKS[0], two = DEFAULT_WEEKS[1];
+  const a = makeFakeBids(shops, one, 10, 2000, r, taken);
+  a.forEach((b) => taken.add(b.shopId));
+  const b = makeFakeBids(shops, two, 5, 1500, r, taken);
+  return { bidWeeks: [...DEFAULT_WEEKS], bids: [...a, ...b] };
+}
+
 // ---------- starter data ----------
 export function seedData(): SiteData {
   return buildSeed();
@@ -205,6 +216,7 @@ function buildSeed(): SiteData {
   const d: SiteData = {
     rev: 4,
     ad: defaultAd(),
+    bidWeeks: [], bids: [],
     settings: {
       tagline: DEFAULT_TAGLINE,
       visibleSubtypes: SUBTYPES.filter((s) => s.featured).map((s) => s.id),
@@ -257,6 +269,7 @@ function buildSeed(): SiteData {
     contribute(r, acc, d.shops, m, target, [0.25, 0.2, 0.55]);
   }
   d.members = members;
+  Object.assign(d, defaultBids(d.shops));
 
   for (const s of d.shops) if (r() < 0.75) for (let k = int(r, 1, 3); k > 0; k--) d.reviews.push(makeReview(r, s.id));
   return d;
