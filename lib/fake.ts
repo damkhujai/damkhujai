@@ -2,10 +2,11 @@ import type { CategoryId } from "@/lib/sellers";
 import { SUBTYPES, SUB_IDS, subtypesOf } from "@/lib/subtypes";
 import { FOOD_TITLES, POINTS, weekStart } from "@/lib/leaderboard";
 import { DHAKA_PLACES, OTHER_PLACES, type Place } from "@/lib/places";
+import { FEMALE_FACES, MALE_FACES, PROFILES } from "@/lib/profiles";
 import { SAKIB_ID, SAKIB_NAME, defaultAd } from "@/lib/ad";
 import { DEFAULT_TAGLINE } from "@/lib/site";
 import { DEFAULT_VISIBLE_GOOGLE } from "@/lib/filters";
-import type { Contribution, Member, Page, Review, Shop, SiteData } from "@/lib/data";
+import type { Contribution, Member, Review, Shop, SiteData } from "@/lib/data";
 
 // ---------- random helpers ----------
 export type Rng = () => number;
@@ -60,7 +61,11 @@ export const personName = (r: Rng) => `${pick(r, r() < 0.7 ? MALE : FEMALE)} ${p
 
 // ---------- entity makers ----------
 export function makeMember(r: Rng, name?: string): Member {
-  return { id: uid(r, "m"), name: name ?? personName(r), area: pick(r, GEO_AREAS).bn, fake: true };
+  // gender picks both the name and the portrait, so the face always matches the name
+  const female = r() >= 0.7;
+  const face = pick(r, female ? FEMALE_FACES : MALE_FACES);
+  const nm = name ?? `${pick(r, female ? FEMALE : MALE)} ${pick(r, LAST)}`;
+  return { id: uid(r, "m"), name: nm, area: pick(r, GEO_AREAS).bn, avatar: face.img, fake: true };
 }
 
 export function makeShop(r: Rng, opts: { category?: CategoryId; sub?: string; ownerId?: string; ts?: number; place?: Place } = {}): Shop {
@@ -193,7 +198,7 @@ const STARTER_CONTRIBUTORS = 50;
 
 function buildSeed(): SiteData {
   const r = seeded(20260905);
-  let d: SiteData = {
+  const d: SiteData = {
     rev: 2,
     ad: defaultAd(),
     settings: {
@@ -215,11 +220,16 @@ function buildSeed(): SiteData {
   while (d.shops.length < STARTER_SHOPS) d.shops.push(makeShop(r, { ts: clock() - Math.floor(r() * 40) * DAY }));
 
   // the leaderboard: Sakib Al Hasan is number 1, then 49 others with falling scores
-  const members: Member[] = [{ id: SAKIB_ID, name: SAKIB_NAME, area: "ধানমন্ডি", fake: true }];
+  const members: Member[] = [{ id: SAKIB_ID, name: SAKIB_NAME, area: "ধানমন্ডি", avatar: PROFILES[0].img, fake: true }];
   const acc = { reviews: d.reviews, contributions: d.contributions };
   contribute(r, acc, d.shops, members[0], 2600, [0.5, 0.3, 0.2], true);
+  // the other 49 use the 49 remaining portraits with their own names, alternating male / female down the board
+  const rest = [...MALE_FACES.slice(1)], fem = [...FEMALE_FACES];
+  const order: typeof PROFILES = [];
+  while (rest.length || fem.length) { if (fem.length) order.push(fem.shift()!); if (rest.length) order.push(rest.shift()!); }
   for (let i = 1; i < STARTER_CONTRIBUTORS; i++) {
-    const m = makeMember(r);
+    const face = order[i - 1];
+    const m: Member = { id: uid(r, "m"), name: face.name, area: pick(r, GEO_AREAS).bn, avatar: face.img, fake: true };
     members.push(m);
     const p = (i - 1) / (STARTER_CONTRIBUTORS - 1);
     contribute(r, acc, d.shops, m, Math.round(2000 * (1 - p) ** 3.5 + 25 + r() * 30), [0.25, 0.2, 0.55]);

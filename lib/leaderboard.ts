@@ -41,7 +41,7 @@ export const AREAS: { label: string; match: string[] }[] = [
   { label: "গুলশান", match: ["গুলশান", "gulshan"] }
 ];
 
-export type Row = { userId: string; name: string; points: number; shops: number; reviews: number; ratings: number; universal: string; foods: string[]; lastTs: number };
+export type Row = { userId: string; name: string; avatar?: string; points: number; shops: number; reviews: number; ratings: number; universal: string; foods: string[]; lastTs: number };
 
 const HOUR = 3600_000;
 const TZ = 6 * HOUR; // Bangladesh: UTC+6, no daylight saving
@@ -108,7 +108,7 @@ export function computeBoard(data: Pick<SiteData, "members" | "contributions" | 
       const all = life.get(m.id) ?? [];
       const lp = all.reduce((s, x) => s + x.pts, 0);
       const ls = all.filter((x) => x.kind === "shop").reduce((s, x) => s + x.count, 0);
-      r = { userId: m.id, name: m.name, points: 0, shops: 0, reviews: 0, ratings: 0, universal: m.title || universalTitle(lp, ls), foods: foodTitles(all, shopById).slice(0, 2), lastTs: 0 };
+      r = { userId: m.id, name: m.name, avatar: m.avatar, points: 0, shops: 0, reviews: 0, ratings: 0, universal: m.title || universalTitle(lp, ls), foods: foodTitles(all, shopById).slice(0, 2), lastTs: 0 };
       rows.set(m.id, r);
     }
     r.points += c.pts;

@@ -5,14 +5,13 @@ import Link from "next/link";
 import { ArrowLeft, Award, MessageSquare, Star, Store, Trophy, Zap } from "lucide-react";
 import Brand from "@/components/Brand";
 import SiteMenu from "@/components/SiteMenu";
+import Avatar from "@/components/Avatar";
 import AdBanner from "@/components/AdBanner";
 import { useSite } from "@/lib/store";
 import { useMounted } from "@/lib/useMounted";
 import { AREAS, FOOD_TITLES, POINTS, UNIVERSAL, bn, computeBoard, monthStart, weekStart, weeklyHero, type Row } from "@/lib/leaderboard";
 
 type Period = "week" | "month" | "all";
-
-const initial = (name: string) => Array.from(name.trim())[0]?.toUpperCase() ?? "?";
 
 function countdown(ms: number) {
   if (ms <= 0) return "শেষ হয়েছে";
@@ -69,7 +68,7 @@ export default function LeaderboardPage() {
           {mounted && hero && (
             <section className="lb-hero" aria-label="সপ্তাহের হিরো">
               <div className="lb-hero-who">
-                <span className="lb-avatar big">{initial(hero.name)}</span>
+                <Avatar name={hero.name} src={hero.avatar} big />
                 <div>
                   <div className="lb-hero-tag bn" lang="bn"><Award size={15} /> সপ্তাহের হিরো <span className="lb-count">{countdown(wStart + 7 * 86400000 - now)}</span></div>
                   <h2>{hero.name}</h2>
@@ -109,7 +108,7 @@ export default function LeaderboardPage() {
                 return (
                   <div key={r.userId} className={`lb-pod r${rank}`}>
                     {rank === 1 ? <Award size={22} className="lb-crown" /> : <span className="lb-rankbadge">{bn(rank)}</span>}
-                    <span className={`lb-avatar${rank === 1 ? " big" : ""}`}>{initial(r.name)}</span>
+                    <Avatar name={r.name} src={r.avatar} big={rank === 1} />
                     <strong className="lb-name">{r.name}</strong>
                     <span className="lb-pts bn" lang="bn">{bn(r.points)} পয়েন্ট</span>
                   </div>
@@ -122,7 +121,7 @@ export default function LeaderboardPage() {
             {mounted && rest.map((r, i) => (
               <article key={r.userId} className="lb-row">
                 <span className="lb-rank">{bn(i + 4)}</span>
-                <span className="lb-avatar">{initial(r.name)}</span>
+                <Avatar name={r.name} src={r.avatar} />
                 <div className="lb-row-main">
                   <h3>{r.name}</h3>
                   <Titles r={r} />

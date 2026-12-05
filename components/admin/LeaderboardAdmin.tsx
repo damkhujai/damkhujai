@@ -5,6 +5,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { updateSite, useSite } from "@/lib/store";
 import { addFakeContributions, uid } from "@/lib/fake";
 import { AREAS, POINTS, bn, computeBoard } from "@/lib/leaderboard";
+import { PROFILES } from "@/lib/profiles";
 import type { Contribution, Member } from "@/lib/data";
 import { Amount, Panel, type Say } from "@/components/admin/ui";
 
@@ -24,6 +25,7 @@ export default function LeaderboardAdmin({ say }: { say: Say }) {
   const [ratings, setRatings] = useState("");
   const [area, setArea] = useState("");
   const [title, setTitle] = useState("");
+  const [face, setFace] = useState("");
   const [when, setWhen] = useState<(typeof WHEN)[number]["id"]>("now");
   const [editing, setEditing] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -42,9 +44,9 @@ export default function LeaderboardAdmin({ say }: { say: Say }) {
     updateSite((d) => {
       let m = d.members.find((x) => x.name.toLowerCase() === nm.toLowerCase());
       const members = [...d.members];
-      if (!m) { m = { id: uid(Math.random, "m"), name: nm, area: area || undefined, title: title.trim() || undefined }; members.push(m); }
+      if (!m) { m = { id: uid(Math.random, "m"), name: nm, area: area || undefined, title: title.trim() || undefined, avatar: face || undefined }; members.push(m); }
       else {
-        const patched = { ...m, area: area || m.area, title: title.trim() || m.title };
+        const patched = { ...m, area: area || m.area, title: title.trim() || m.title, avatar: face || m.avatar };
         members.splice(members.indexOf(m), 1, patched); m = patched;
       }
       const add: Contribution[] = [];
@@ -56,7 +58,7 @@ export default function LeaderboardAdmin({ say }: { say: Say }) {
       return { ...d, members, contributions: [...d.contributions, ...add] };
     });
     say(`Added ${Math.max(pts, computed)} points for ${nm}.`);
-    setName(""); setShops(""); setReviews(""); setRatings(""); setTitle("");
+    setName(""); setShops(""); setReviews(""); setRatings(""); setTitle(""); setFace("");
   }
 
   function removeMember(m: Member) {
@@ -77,6 +79,7 @@ export default function LeaderboardAdmin({ say }: { say: Say }) {
           <label>Ratings only<input type="number" min={0} value={ratings} onChange={(e) => setRatings(e.target.value)} /></label>
           <label>Area<select value={area} onChange={(e) => setArea(e.target.value)}><option value="">Any</option>{AREAS.map((a) => <option key={a.label} value={a.label}>{a.label}</option>)}</select></label>
           <label>When<select value={when} onChange={(e) => setWhen(e.target.value as typeof when)}>{WHEN.map((w) => <option key={w.id} value={w.id}>{w.label}</option>)}</select></label>
+          <label>Face<select value={face} onChange={(e) => setFace(e.target.value)}><option value="">Letter only</option>{PROFILES.map((p) => <option key={p.id} value={p.img}>{p.name} ({p.gender === "m" ? "male" : "female"})</option>)}</select></label>
           <label>Custom title (optional)<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. এলাকার বড় ভাই" /></label>
           <div className="ad-actions wide"><button type="button" className="primary-cta" onClick={insert}>Insert</button></div>
         </div>

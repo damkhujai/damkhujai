@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ExternalLink, Loader2, LocateFixed, MapPin, SlidersHorizontal, Star } from "lucide-react";
 import Bi from "@/components/Bi";

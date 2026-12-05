@@ -16,7 +16,7 @@ export type Shop = Omit<Seller, "rating" | "reviewCount"> & {
 };
 
 export type Review = { id: string; shopId: string; author: string; rating: number; comment?: string; createdAt: number; fake?: boolean };
-export type Member = { id: string; name: string; area?: string; /** custom title shown instead of the automatic one */ title?: string; fake?: boolean };
+export type Member = { id: string; name: string; area?: string; /** portrait shown on the leaderboard (lib/profiles.ts) */ avatar?: string; /** custom title shown instead of the automatic one */ title?: string; fake?: boolean };
 export type ContribKind = "shop" | "review" | "rating" | "bonus";
 export type Contribution = { id: string; memberId: string; kind: ContribKind; shopId?: string; count: number; pts: number; ts: number; note?: string; fake?: boolean };
 export type Page = { id: string; slug: string; title: string; body: string; showInNav: boolean; published: boolean; updatedAt: number };
