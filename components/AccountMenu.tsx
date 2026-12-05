@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Heart, LogIn, LogOut, ShieldCheck, Star, Store, User as UserIcon } from "lucide-react";
+import { Heart, LogIn, LogOut, ShieldCheck, Star, Store, Trophy, User as UserIcon } from "lucide-react";
 import Bi from "@/components/Bi";
 import { useIsAdmin, useUser } from "@/components/AuthBox";
 import { sb } from "@/lib/supabase";
@@ -34,13 +34,15 @@ export default function AccountMenu() {
   }
 
   return (
-    <div className="acct" ref={ref}>
+    <div className="acct signed-in" ref={ref}>
+      <Link className="lb-pill" href="/leaderboard" aria-label="লিডারবোর্ড"><Trophy size={15} /> <span className="bn" lang="bn">লিডারবোর্ড</span></Link>
       <button type="button" className="login-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
         <UserIcon size={15} /> <span className="acct-name">{user.email?.split("@")[0]}</span>
       </button>
       {open && (
         <div className="acct-menu" role="menu">
           <div className="acct-mail">{user.email}</div>
+          <Link role="menuitem" href="/leaderboard" onClick={() => setOpen(false)}><Trophy size={15} /> <Bi bn="লিডারবোর্ড" en="Leaderboard" /></Link>
           <Link role="menuitem" href="/seller" onClick={() => setOpen(false)}><Store size={15} /> <Bi bn="দোকান যোগ করুন" en="List a store" /></Link>
           <Link role="menuitem" href="/map" onClick={() => setOpen(false)}><Star size={15} /> <Bi bn="রিভিউ ও রেটিং" en="Review & rate" /></Link>
           <Link role="menuitem" href="/profile" onClick={() => setOpen(false)}><Heart size={15} /> <Bi bn="আমার প্রোফাইল" en="My profile" /></Link>
