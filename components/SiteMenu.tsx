@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { LogOut, Menu, ShieldCheck, Trophy } from "lucide-react";
+import { LogIn, LogOut, Menu, ShieldCheck, Trophy } from "lucide-react";
+import { LoginModal } from "@/components/FakeLogin";
 import Bi from "@/components/Bi";
 import { adminLogout, useIsAdmin } from "@/lib/adminAuth";
 import { useSite } from "@/lib/store";
@@ -12,6 +13,7 @@ export default function SiteMenu() {
   const { pages } = useSite();
   const isAdmin = useIsAdmin();
   const [open, setOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const nav = pages.filter((p) => p.published && p.showInNav);
 
@@ -25,6 +27,7 @@ export default function SiteMenu() {
   }, [open]);
 
   return (
+    <>
     <div className="acct signed-in" ref={ref}>
       <Link className="lb-pill" href="/leaderboard" aria-label="লিডারবোর্ড"><Trophy size={15} /> <span className="bn" lang="bn">লিডারবোর্ড</span></Link>
       <button type="button" className="login-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -32,6 +35,7 @@ export default function SiteMenu() {
       </button>
       {open && (
         <div className="acct-menu" role="menu">
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); setLoginOpen(true); }}><LogIn size={15} /> <Bi bn="লগইন" en="Log in" /></button>
           <Link role="menuitem" href="/" onClick={() => setOpen(false)}><Bi bn="ম্যাপ" en="Map" /></Link>
           <Link role="menuitem" href="/leaderboard" onClick={() => setOpen(false)}><Trophy size={15} /> <Bi bn="লিডারবোর্ড" en="Leaderboard" /></Link>
           {nav.map((p) => <Link key={p.id} role="menuitem" href={`/p/${p.slug}`} onClick={() => setOpen(false)}>{p.title}</Link>)}
@@ -40,5 +44,7 @@ export default function SiteMenu() {
         </div>
       )}
     </div>
+    <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
+    </>
   );
 }

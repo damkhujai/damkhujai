@@ -56,8 +56,8 @@ export default function GeneratorAdmin({ say }: { say: Say }) {
           <Amount label="contributions" onAdd={(n) => { updateSite((d) => addFakeContributions(d, n, Math.random, Math.max(1, Number(days) || 12))); say(`Added ${n} fake member contributions.`); }} />
         </Panel>
 
-        <Panel title="Fake contributors" hint="Adds brand-new people to the leaderboard, each with their own shops, reviews and ratings. Try +50.">
-          <Amount label="contributors" onAdd={(n) => { updateSite((d) => addFakeContributors(d, n, Math.random, Math.max(1, Number(days) || 12))); say(`Added ${n} fake contributors.`); }} />
+        <Panel title="Fake contributors" hint="Adds brand-new people to the leaderboard with their own points (below the number 1). Try +50.">
+          <Amount label="contributors" onAdd={(n) => { updateSite((d) => addFakeContributors(d, n, Math.random)); say(`Added ${n} fake contributors.`); }} />
         </Panel>
 
         <Panel title="Fake reviews & ratings" hint="Spread over random shops. To fill one particular shop, use the Reviews tab.">

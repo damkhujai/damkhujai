@@ -29,6 +29,7 @@ Open http://localhost:3000. The admin portal is at `/admin` (default password `d
 - **Shops** — add, edit, hide or delete shops. Set the star rating and review count shown for each shop, or leave them empty to use the average of its reviews.
 - **Reviews** — write reviews by hand or generate a batch for one shop (pick the typical star rating).
 - **Leaderboard** — insert a person with any number of points, shops, reviews and ratings; give custom titles; delete entries.
+- **Advertisement** — the banner under the map and on the leaderboard. Only the leaderboard's number 1 (last week's winner) can advertise, for the week after. The example banner belongs to Sakib Al Hasan.
 - **Pages** — create extra pages (`/p/your-address`), show them in the menu, publish or keep as draft.
 - **Filters & text** — choose which vendor types and Google place filters appear in the map's Filter drawer, turn "See more" on or off, edit the tagline.
 - **Publish / backup** — export, import, reset.
@@ -44,3 +45,10 @@ The starting data is generated in code (`lib/fake.ts`) unless `data/site.json` c
 ## Using one domain
 
 `next.config.ts` redirects old deployment addresses (`damkhujai-….vercel.app`) to `https://deshimaps.vercel.app` in production, and `lib/site.ts` holds the canonical URL.
+
+## Starter data
+
+- 1,000 shops spread over about 25 cities (Dhaka, Chattogram, Sylhet, Rajshahi, Khulna, Barishal, Rangpur, Mymensingh, Cox's Bazar and more). Every shop has a vendor type, and the type gives it its map icon. Shops without a type are removed automatically, and the admin must pick a type for every shop.
+- A leaderboard of 50 people. Sakib Al Hasan is number 1. Titles follow the ladder: এলাকায় নতুন → এলাকার ছোট ভাই → এলাকার বড় ভাই → নাম তো শুনা হি হোগা.
+- The map draws the 150 nearest shops at a time. Use Filter → শহর to jump to another city.
+- Visitor **Log in** is in the menu but intentionally does not work (no accounts, no database).

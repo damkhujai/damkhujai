@@ -1,6 +1,8 @@
-import { CATEGORIES, type CategoryId } from "@/lib/sellers";
-import { SUBTYPES, subtypesOf } from "@/lib/subtypes";
-import { POINTS, weekStart } from "@/lib/leaderboard";
+import type { CategoryId } from "@/lib/sellers";
+import { SUBTYPES, SUB_IDS, subtypesOf } from "@/lib/subtypes";
+import { FOOD_TITLES, POINTS, weekStart } from "@/lib/leaderboard";
+import { DHAKA_PLACES, OTHER_PLACES, type Place } from "@/lib/places";
+import { SAKIB_ID, SAKIB_NAME, defaultAd } from "@/lib/ad";
 import { DEFAULT_TAGLINE } from "@/lib/site";
 import { DEFAULT_VISIBLE_GOOGLE } from "@/lib/filters";
 import type { Contribution, Member, Page, Review, Shop, SiteData } from "@/lib/data";
@@ -25,32 +27,17 @@ const int = (r: Rng, a: number, b: number) => Math.floor(between(r, a, b + 1));
 export const uid = (r: Rng = Math.random, p = "id") => `${p}_${Math.floor(r() * 36 ** 6).toString(36).padStart(6, "0")}${Math.floor(r() * 36 ** 5).toString(36).padStart(5, "0")}`;
 
 // "Now" for the generators. The starter data pins it to the start of today so the server and the browser build identical data.
-let clock = () => Date.now();
+const clock = () => Date.now();
 
 // ---------- Bangla word lists ----------
-export const GEO_AREAS = [
-  { en: "Dhanmondi", bn: "ধানমন্ডি", lat: 23.7461, lng: 90.3742 },
-  { en: "Mirpur", bn: "মিরপুর", lat: 23.8069, lng: 90.3687 },
-  { en: "Uttara", bn: "উত্তরা", lat: 23.8759, lng: 90.3795 },
-  { en: "Old Dhaka", bn: "পুরান ঢাকা", lat: 23.7104, lng: 90.4074 },
-  { en: "Mohammadpur", bn: "মোহাম্মদপুর", lat: 23.7662, lng: 90.3589 },
-  { en: "Gulshan", bn: "গুলশান", lat: 23.7925, lng: 90.4078 },
-  { en: "Banani", bn: "বনানী", lat: 23.7937, lng: 90.4066 },
-  { en: "Farmgate", bn: "ফার্মগেট", lat: 23.7561, lng: 90.3872 },
-  { en: "Motijheel", bn: "মতিঝিল", lat: 23.733, lng: 90.4172 },
-  { en: "Shahbagh", bn: "শাহবাগ", lat: 23.7389, lng: 90.3958 }
-];
+export const GEO_AREAS = DHAKA_PLACES;
+/** About 40% of starter shops are in Dhaka, the rest are spread over the other cities. */
+export const pickPlace = (r: Rng): Place => (r() < 0.4 ? pick(r, DHAKA_PLACES) : pick(r, OTHER_PLACES));
 const MALE = ["রহিম", "করিম", "সালাম", "জব্বার", "মিন্টু", "হাসান", "রুবেল", "শরীফ", "বাবুল", "কামাল", "নাসির", "জামাল", "সুমন", "রনি", "আলম", "মামুন", "ফারুক", "তারেক", "মাহবুব", "সোহেল"];
 const FEMALE = ["নুসরাত", "তানিয়া", "সাদিয়া", "মৌসুমী", "ফারিয়া", "জান্নাত", "সুমাইয়া", "নাজিয়া", "রিমা", "শিউলি"];
 const LAST = ["আহমেদ", "হোসেন", "ইসলাম", "খান", "রহমান", "চৌধুরী", "সরকার", "মিয়া", "উদ্দিন", "আক্তার", "সিদ্দিকী", "দাস"];
 const SUFFIX = ["", "", "", " স্পেশাল", " কর্নার", " হাউস"];
 
-const OTHER_NAMES: Partial<Record<CategoryId, string[]>> = {
-  thrifting: ["থ্রিফট কর্নার", "ফুটপাথ কালেকশন", "জ্যাকেট পট্টি", "ভিন্টেজ পোশাকের দোকান"],
-  accessories: ["মোবাইল এক্সেসরিজ", "গয়না ও ব্যাগ স্টল", "হ্যান্ডমেড কালেকশন"],
-  "local-markets": ["কাঁচাবাজার", "বইয়ের মার্কেট", "পাইকারি বাজার"],
-  others: ["ভ্যান-দোকান", "হকার কর্নার", "ফুটপাথের দোকান"]
-};
 const DESCRIPTIONS: Record<CategoryId, string[]> = {
   "food-court": ["স্বাদে-দামে সেরা, বিকেলে ভিড় থাকে।", "এলাকার পুরনো ও জনপ্রিয় স্টল।", "ঝাল-টক-মিষ্টির পারফেক্ট মিশেল।"],
   thrifting: ["কম দামে ভালো মানের সেকেন্ড-হ্যান্ড পোশাক।", "দর-কষাকষি করলে আরও কম।"],
@@ -76,20 +63,21 @@ export function makeMember(r: Rng, name?: string): Member {
   return { id: uid(r, "m"), name: name ?? personName(r), area: pick(r, GEO_AREAS).bn, fake: true };
 }
 
-export function makeShop(r: Rng, opts: { category?: CategoryId; sub?: string; ownerId?: string; ts?: number } = {}): Shop {
+export function makeShop(r: Rng, opts: { category?: CategoryId; sub?: string; ownerId?: string; ts?: number; place?: Place } = {}): Shop {
   const w = r();
   const category: CategoryId = opts.category ?? (w < 0.5 ? "food-court" : w < 0.75 ? "local-shops" : w < 0.83 ? "thrifting" : w < 0.89 ? "accessories" : w < 0.95 ? "local-markets" : "others");
-  const area = pick(r, GEO_AREAS);
+  const place = opts.place ?? pickPlace(r);
+  // Every shop gets a vendor type, so every shop has a map icon.
   const subs = subtypesOf(category);
-  const sub = opts.sub ?? (subs.length ? pick(r, subs).id : undefined);
-  const st = SUBTYPES.find((s) => s.id === sub);
-  const core = st ? st.bn.replace(/ওয়ালা.*$/, "") : pick(r, OTHER_NAMES[category] ?? ["দোকান"]);
-  const name = st ? `${pick(r, MALE)} ভাইয়ের ${core}${pick(r, SUFFIX)}` : `${area.bn} ${core}`;
+  const st = (opts.sub ? SUBTYPES.find((x) => x.id === opts.sub) : undefined) ?? pick(r, subs);
+  const core = st.bn.replace(/ওয়ালা.*$/, "");
+  const owned = st.category === "food-court" || st.category === "local-shops";
+  const name = owned ? `${pick(r, MALE)} ভাইয়ের ${core}${pick(r, SUFFIX)}` : `${place.bn} ${core}${pick(r, SUFFIX)}`;
   return {
-    id: uid(r, "s"), name, category, sub,
-    lat: Math.round((area.lat + between(r, -0.008, 0.008)) * 1e6) / 1e6,
-    lng: Math.round((area.lng + between(r, -0.008, 0.008)) * 1e6) / 1e6,
-    area: area.bn, address: `${area.bn}, ঢাকা`, description: pick(r, DESCRIPTIONS[category]), hours: pick(r, HOURS),
+    id: uid(r, "s"), name, category: st.category, sub: st.id,
+    lat: Math.round((place.lat + between(r, -0.008, 0.008)) * 1e6) / 1e6,
+    lng: Math.round((place.lng + between(r, -0.008, 0.008)) * 1e6) / 1e6,
+    area: place.bn, address: `${place.bn}, ${place.cityBn}`, description: pick(r, DESCRIPTIONS[st.category]), hours: pick(r, HOURS),
     priceLevel: int(r, 1, 3), createdAt: opts.ts ?? clock(), ownerId: opts.ownerId, fake: true
   };
 }
@@ -149,44 +137,65 @@ export function addFakeContributions(d: SiteData, n: number, r: Rng = Math.rando
   return { ...d, members, shops, reviews, contributions: [...d.contributions, ...contributions] };
 }
 
-/** Fake contributors: `n` brand-new people, each with a few shops / reviews / ratings, so the leaderboard fills up with distinct names. */
-export function addFakeContributors(d: SiteData, n: number, r: Rng = Math.random, spreadDays = 13): SiteData {
-  const members = [...d.members], shops = [...d.shops], reviews = [...d.reviews], contributions: Contribution[] = [];
+/**
+ * Give one member a score of about `target` points, spread over three time windows (this week, last week, older) by `shares`.
+ * Points are 50% shops, 35% written reviews, 15% ratings, so the titles on the leaderboard follow the usual ladder
+ * (এলাকায় নতুন → এলাকার ছোট ভাই → এলাকার বড় ভাই → নাম তো শুনা হি হোগা). Most activity lands on one favourite food type,
+ * so food titles (চা খোর, ফুচকা লাভার …) show up too.
+ */
+const FOOD_TYPE_IDS = FOOD_TITLES.flatMap((f) => f.types).filter((t) => SUB_IDS.has(t));
+function contribute(r: Rng, acc: { reviews: Review[]; contributions: Contribution[] }, shops: Shop[], m: Member, target: number, shares: [number, number, number], recent = false) {
+  if (!shops.length) return;
+  const now = clock(), ws = weekStart(now);
+  const thisWeek: [number, number] = recent ? [Math.max(ws, now - 2 * 3600_000), now] : [ws, Math.max(now, ws + 1)];
+  const wins: [number, number][] = [thisWeek, [ws - (recent ? 2 : 7) * DAY, ws], [ws - 45 * DAY, ws - 7 * DAY]];
+  const fav = pick(r, FOOD_TYPE_IDS);
+  const favShops = shops.filter((s) => s.sub === fav);
+  const pickShop = () => (favShops.length && r() < 0.65 ? pick(r, favShops) : pick(r, shops));
+  const kinds: { kind: "shop" | "review" | "rating"; share: number; pts: number }[] = [
+    { kind: "shop", share: 0.5, pts: POINTS.shop },
+    { kind: "review", share: 0.35, pts: POINTS.review },
+    { kind: "rating", share: 0.15, pts: POINTS.rating }
+  ];
+  wins.forEach(([from, to], wi) => {
+    for (const k of kinds) {
+      let count = Math.round((target * shares[wi] * k.share) / k.pts);
+      if (k.kind === "shop" && wi === 2 && target >= 40 && count === 0) count = 1; // everyone above the first title has added at least one shop
+      if (count <= 0) continue;
+      const shop = pickShop();
+      const ts = Math.floor(from + r() * (to - from));
+      acc.contributions.push({ id: uid(r, "c"), memberId: m.id, kind: k.kind, shopId: shop.id, count, pts: count * k.pts, ts, fake: true });
+      if (k.kind !== "shop") acc.reviews.push(makeReview(r, shop.id, { author: m.name, withComment: k.kind === "review", ts }));
+    }
+  });
+}
+
+/** Fake contributors: `n` brand-new people with their own points (up to ~1,400, always below the top spot), so the leaderboard fills with distinct names. */
+export function addFakeContributors(d: SiteData, n: number, r: Rng = Math.random): SiteData {
+  const members = [...d.members];
+  const acc = { reviews: [...d.reviews], contributions: [...d.contributions] };
+  const live = d.shops.filter((s) => !s.hidden);
   for (let i = 0; i < n; i++) {
     const m = makeMember(r);
     members.push(m);
-    // a few big contributors, many small ones, so the ranking looks natural
-    const acts = r() < 0.15 ? int(r, 8, 16) : int(r, 1, 7);
-    for (let k = 0; k < acts; k++) {
-      const ts = clock() - Math.floor(r() * spreadDays * DAY);
-      const x = r();
-      if (x < 0.2 || shops.length === 0) {
-        const s = makeShop(r, { ownerId: m.id, ts });
-        shops.push(s);
-        contributions.push({ id: uid(r, "c"), memberId: m.id, kind: "shop", shopId: s.id, count: 1, pts: POINTS.shop, ts, fake: true });
-      } else {
-        const others = shops.filter((s) => s.ownerId !== m.id && !s.hidden);
-        const target = pick(r, others.length ? others : shops);
-        const written = x < 0.7;
-        reviews.push(makeReview(r, target.id, { author: m.name, withComment: written, ts }));
-        contributions.push({ id: uid(r, "c"), memberId: m.id, kind: written ? "review" : "rating", shopId: target.id, count: 1, pts: written ? POINTS.review : POINTS.rating, ts, fake: true });
-      }
-    }
+    contribute(r, acc, live, m, Math.round(30 + r() ** 2.5 * 1400), [0.3, 0.2, 0.5]);
   }
-  return { ...d, members, shops, reviews, contributions: [...d.contributions, ...contributions] };
+  return { ...d, members, reviews: acc.reviews, contributions: acc.contributions };
 }
 
 // ---------- starter data ----------
 export function seedData(): SiteData {
-  const base = Math.floor(Date.now() / DAY) * DAY;
-  clock = () => base;
-  try { return buildSeed(); } finally { clock = () => Date.now(); }
+  return buildSeed();
 }
+
+const STARTER_SHOPS = 1000;
+const STARTER_CONTRIBUTORS = 50;
 
 function buildSeed(): SiteData {
   const r = seeded(20260905);
   let d: SiteData = {
-    rev: 1,
+    rev: 2,
+    ad: defaultAd(),
     settings: {
       tagline: DEFAULT_TAGLINE,
       visibleSubtypes: SUBTYPES.filter((s) => s.featured).map((s) => s.id),
@@ -200,15 +209,23 @@ function buildSeed(): SiteData {
         body: "# দেশি ম্যাপস কী?\nদেশি ম্যাপস বাংলাদেশের স্ট্রিট ফুড, থ্রিফটিং শপ আর পাড়ার দরকারি দোকান এক ম্যাপে খুঁজে পাওয়ার জায়গা।\n\n# কীভাবে কাজ করে\n- ম্যাপ খুলুন, লোকেশন দিন\n- ফিল্টার থেকে পছন্দের দোকানের ধরন বাছুন\n- রিভিউ দেখে যাওয়ার সিদ্ধান্ত নিন\n\nএই সাইটের সব তথ্য ডেমো।" }
     ]
   };
-  // one shop of every vendor type, plus a few of every plain category, so every filter shows something
-  for (const s of SUBTYPES) d.shops.push(makeShop(r, { category: s.category, sub: s.id, ts: clock() - 20 * DAY }));
-  for (const c of CATEGORIES) if (!subtypesOf(c.id).length) for (let i = 0; i < 2; i++) d.shops.push(makeShop(r, { category: c.id, ts: clock() - 20 * DAY }));
-  d = addFakeContributions(d, 40, r, 13);
-  d = addFakeContributors(d, 50, r, 13); // 50 distinct contributors on the leaderboard from the start
-  // make sure both "this week" and last week's hero have activity, whatever day it is
-  const ws = weekStart(clock());
-  d = addFakeContributions(d, 14, r, 7, { from: ws - 7 * DAY, to: ws });
-  d = addFakeContributions(d, 12, r, 1, { from: ws, to: clock() });
-  for (const s of d.shops) if (r() < 0.8) for (let k = int(r, 1, 4); k > 0; k--) d.reviews.push(makeReview(r, s.id));
+  // one shop of every vendor type (in Dhaka), so every filter shows something ...
+  for (const s of SUBTYPES) d.shops.push(makeShop(r, { category: s.category, sub: s.id, ts: clock() - 20 * DAY, place: pick(r, DHAKA_PLACES) }));
+  // ... then shops all over Bangladesh. Every one has a vendor type, so every one has an icon on the map.
+  while (d.shops.length < STARTER_SHOPS) d.shops.push(makeShop(r, { ts: clock() - Math.floor(r() * 40) * DAY }));
+
+  // the leaderboard: Sakib Al Hasan is number 1, then 49 others with falling scores
+  const members: Member[] = [{ id: SAKIB_ID, name: SAKIB_NAME, area: "ধানমন্ডি", fake: true }];
+  const acc = { reviews: d.reviews, contributions: d.contributions };
+  contribute(r, acc, d.shops, members[0], 2600, [0.5, 0.3, 0.2], true);
+  for (let i = 1; i < STARTER_CONTRIBUTORS; i++) {
+    const m = makeMember(r);
+    members.push(m);
+    const p = (i - 1) / (STARTER_CONTRIBUTORS - 1);
+    contribute(r, acc, d.shops, m, Math.round(2000 * (1 - p) ** 3.5 + 25 + r() * 30), [0.25, 0.2, 0.55]);
+  }
+  d.members = members;
+
+  for (const s of d.shops) if (r() < 0.75) for (let k = int(r, 1, 3); k > 0; k--) d.reviews.push(makeReview(r, s.id));
   return d;
 }

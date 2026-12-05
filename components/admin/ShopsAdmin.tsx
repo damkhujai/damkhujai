@@ -4,14 +4,15 @@ import { useMemo, useState } from "react";
 import { Check as CheckIcon, Pencil, Plus, Star, Trash2, X } from "lucide-react";
 import { CATEGORIES, PRICE_LEVELS, type CategoryId } from "@/lib/sellers";
 import { subtypesOf } from "@/lib/subtypes";
-import { GEO_AREAS, uid } from "@/lib/fake";
+import { uid } from "@/lib/fake";
+import { PLACES } from "@/lib/places";
 import { ratingOf, updateSite, useSite } from "@/lib/store";
 import type { Shop } from "@/lib/data";
 import { num, Panel, type Say } from "@/components/admin/ui";
 
 type Draft = { name: string; category: CategoryId; sub: string; price: string; area: string; address: string; description: string; hours: string; phone: string; tags: string; lat: string; lng: string; rating: string; count: string; hidden: boolean };
 
-const blank = (): Draft => ({ name: "", category: "food-court", sub: "", price: "", area: "ধানমন্ডি", address: "", description: "", hours: "", phone: "", tags: "", lat: "23.7461", lng: "90.3742", rating: "", count: "", hidden: false });
+const blank = (): Draft => ({ name: "", category: "food-court", sub: subtypesOf("food-court")[0]?.id ?? "", price: "", area: "ধানমন্ডি", address: "", description: "", hours: "", phone: "", tags: "", lat: "23.7461", lng: "90.3742", rating: "", count: "", hidden: false });
 const toDraft = (s: Shop): Draft => ({
   name: s.name, category: s.category, sub: s.sub ?? "", price: s.priceLevel ? String(s.priceLevel) : "", area: s.area ?? "", address: s.address ?? "", description: s.description ?? "",
   hours: s.hours ?? "", phone: s.phone ?? "", tags: (s.tags ?? []).join(", "), lat: String(s.lat), lng: String(s.lng),
@@ -21,6 +22,7 @@ const toDraft = (s: Shop): Draft => ({
 function build(d: Draft, base?: Shop): Shop | string {
   const lat = Number(d.lat), lng = Number(d.lng);
   if (d.name.trim().length < 2) return "Enter the shop name (at least 2 characters).";
+  if (!d.sub) return "Pick a type. Every shop needs one, because the type gives it its map icon.";
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 20.5 || lat > 26.8 || lng < 88.0 || lng > 92.8) return "Latitude / longitude must be a spot inside Bangladesh.";
   const rating = num(d.rating), count = num(d.count);
   if (rating !== null && (rating < 0 || rating > 5)) return "Rating must be between 0 and 5 (or empty).";
@@ -28,7 +30,7 @@ function build(d: Draft, base?: Shop): Shop | string {
   const t = (v: string) => v.trim() || undefined;
   return {
     ...(base ?? { id: uid(Math.random, "s"), createdAt: Date.now() }),
-    name: d.name.trim(), category: d.category, sub: d.sub || undefined, priceLevel: d.price ? Number(d.price) : undefined,
+    name: d.name.trim(), category: d.category, sub: d.sub, priceLevel: d.price ? Number(d.price) : undefined,
     area: t(d.area), address: t(d.address), description: t(d.description), hours: t(d.hours), phone: t(d.phone),
     tags: d.tags.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 6), lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6,
     ratingOverride: rating, countOverride: count === null ? null : Math.round(count), hidden: d.hidden
@@ -38,19 +40,19 @@ function build(d: Draft, base?: Shop): Shop | string {
 function ShopForm({ draft, setDraft, onSave, onCancel, saveLabel }: { draft: Draft; setDraft: (d: Draft) => void; onSave: () => void; onCancel?: () => void; saveLabel: string }) {
   const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setDraft({ ...draft, [k]: e.target.value });
   const subs = subtypesOf(draft.category);
-  function fromArea(en: string) {
-    const a = GEO_AREAS.find((x) => x.en === en);
+  function fromArea(i: string) {
+    const a = PLACES[Number(i)];
     if (!a) return;
     const j = () => (Math.random() - 0.5) * 0.012;
-    setDraft({ ...draft, area: a.bn, address: draft.address || `${a.bn}, ঢাকা`, lat: (a.lat + j()).toFixed(6), lng: (a.lng + j()).toFixed(6) });
+    setDraft({ ...draft, area: a.bn, address: draft.address || `${a.bn}, ${a.cityBn}`, lat: (a.lat + j()).toFixed(6), lng: (a.lng + j()).toFixed(6) });
   }
   return (
     <div className="ad-form">
       <label className="wide">Name *<input value={draft.name} maxLength={100} onChange={set("name")} /></label>
-      <label>Category<select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as CategoryId, sub: "" })}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
-      {subs.length > 0 && <label>Type<select value={draft.sub} onChange={set("sub")}><option value="">Other / not listed</option>{subs.map((x) => <option key={x.id} value={x.id}>{x.bn} · {x.en}</option>)}</select></label>}
+      <label>Category<select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as CategoryId, sub: subtypesOf(e.target.value as CategoryId)[0]?.id ?? "" })}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+      {subs.length > 0 && <label>Type * (gives the map icon)<select value={draft.sub} onChange={set("sub")}><option value="">Choose a type…</option>{subs.map((x) => <option key={x.id} value={x.id}>{x.bn} · {x.en}</option>)}</select></label>}
       <label>Price<select value={draft.price} onChange={set("price")}><option value="">Not set</option>{PRICE_LEVELS.map((p) => <option key={p.n} value={p.n}>{p.sign} {p.label}</option>)}</select></label>
-      <label>Fill location from area<select value="" onChange={(e) => fromArea(e.target.value)}><option value="">Pick an area…</option>{GEO_AREAS.map((a) => <option key={a.en} value={a.en}>{a.bn} · {a.en}</option>)}</select></label>
+      <label>Fill location from area<select value="" onChange={(e) => fromArea(e.target.value)}><option value="">Pick a place in Bangladesh…</option>{PLACES.map((a, i) => <option key={`${a.city}-${a.en}`} value={i}>{a.cityBn} · {a.bn} · {a.en}</option>)}</select></label>
       <label>Latitude<input inputMode="decimal" value={draft.lat} onChange={set("lat")} /></label>
       <label>Longitude<input inputMode="decimal" value={draft.lng} onChange={set("lng")} /></label>
       <label>Area<input value={draft.area} onChange={set("area")} /></label>

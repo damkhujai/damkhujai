@@ -3,6 +3,8 @@
 import { useSyncExternalStore } from "react";
 import published from "@/data/site.json";
 import { seedData } from "@/lib/fake";
+import { defaultAd } from "@/lib/ad";
+import { SUB_IDS } from "@/lib/subtypes";
 import type { Review, Shop, SiteData } from "@/lib/data";
 import type { Seller } from "@/lib/sellers";
 
@@ -15,9 +17,22 @@ const KEY = "deshimaps:data:v1";
 
 type Stored = { baseRev: number; data: SiteData };
 
+/** Fills in anything an older export lacks and drops shops that have no vendor type (they would have no map icon). */
+function normalize(d: SiteData): SiteData {
+  const shops = d.shops.filter((s) => SUB_IDS.has(s.sub ?? ""));
+  const ids = new Set(shops.map((s) => s.id));
+  return {
+    ...d,
+    ad: d.ad ?? defaultAd(),
+    shops,
+    reviews: d.reviews.filter((r) => ids.has(r.shopId)),
+    contributions: d.contributions.filter((c) => !c.shopId || ids.has(c.shopId))
+  };
+}
+
 function baseline(): SiteData {
   const p = published as Partial<SiteData>;
-  return p && Array.isArray(p.shops) && p.settings ? (p as SiteData) : seedData();
+  return p && Array.isArray(p.shops) && p.settings ? normalize(p as SiteData) : seedData();
 }
 
 const BASE = baseline();
@@ -32,7 +47,7 @@ function readLocal(): SiteData | null {
     if (!raw) return null;
     const s = JSON.parse(raw) as Stored;
     // Edits made on top of an older published snapshot are dropped when a new snapshot is deployed.
-    return s && s.baseRev === BASE.rev && s.data && Array.isArray(s.data.shops) ? s.data : null;
+    return s && s.baseRev === BASE.rev && s.data && Array.isArray(s.data.shops) ? normalize(s.data) : null;
   } catch { return null; }
 }
 
@@ -81,7 +96,7 @@ export function parseSite(text: string): SiteData {
   if (!d || !Array.isArray(d.shops) || !d.settings || !Array.isArray(d.members) || !Array.isArray(d.contributions) || !Array.isArray(d.reviews) || !Array.isArray(d.pages)) {
     throw new Error("This file is not a Deshi Maps data export.");
   }
-  return { ...(d as SiteData), rev: BASE.rev };
+  return normalize({ ...(d as SiteData), rev: BASE.rev });
 }
 
 // ---------- derived data ----------

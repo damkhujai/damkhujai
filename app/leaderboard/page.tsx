@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Award, MessageSquare, Star, Store, Trophy, Zap } from "lucide-react";
 import Brand from "@/components/Brand";
 import SiteMenu from "@/components/SiteMenu";
+import AdBanner from "@/components/AdBanner";
 import { useSite } from "@/lib/store";
 import { useMounted } from "@/lib/useMounted";
 import { AREAS, FOOD_TITLES, POINTS, UNIVERSAL, bn, computeBoard, monthStart, weekStart, weeklyHero, type Row } from "@/lib/leaderboard";
@@ -77,6 +78,8 @@ export default function LeaderboardPage() {
               </div>
             </section>
           )}
+
+          <AdBanner />
 
           <section className="lb-filters">
             <div className="lb-tabs" role="tablist">

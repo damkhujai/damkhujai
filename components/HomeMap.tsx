@@ -13,6 +13,7 @@ import NavPanel from "@/components/NavPanel";
 import { GeoError, geoMessage, getPosition, onPermissionChange, type GeoFail } from "@/lib/geo";
 import { useSellers } from "@/lib/store";
 import { GOOGLE_FILTERS } from "@/lib/filters";
+import { CITIES } from "@/lib/places";
 import { SITE_NAME, SITE_NAME_BN } from "@/lib/site";
 
 // Mapbox touches `window`, so it only loads in the browser.
@@ -23,6 +24,9 @@ const SellerMap = dynamic(() => import("@/components/SellerMap"), {
 
 const DHAKA: LatLng = { lat: 23.8103, lng: 90.4125 };
 
+// With shops all over Bangladesh, only the nearest ones are drawn at once (keeps the map quick).
+const MAX_PINS = 150;
+const CITY_RADIUS_M = 30000;
 const RADII = [{ l: "১ কিমি", m: 1000 }, { l: "৩ কিমি", m: 3000 }, { l: "৫ কিমি", m: 5000 }, { l: "সব", m: Infinity }];
 const bnNum = (n: number) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]);
 
@@ -43,6 +47,8 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
   const [google, setGoogle] = useState<string | null>(null);
   const googleNow = GOOGLE_FILTERS.find((f) => f.id === google) ?? null;
   const [subType, setSubType] = useState<string | null>(null);
+  const [city, setCity] = useState<string | null>(null);
+  const cityNow = CITIES.find((c) => c.id === city) ?? null;
   const [filtersOpen, setFiltersOpen] = useState(false); // filter drawer (vendor types + Google places)
   const [sheetOpen, setSheetOpen] = useState(false); // nearby sheet: peek / expanded
 
@@ -88,12 +94,16 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
     return onPermissionChange(locate);
   }, [locate]);
 
-  const shown: Seller[] = useMemo(() => {
-    const byCat = subType ? allSellers.filter((s) => s.sub === subType) : allSellers;
-    return userPos && Number.isFinite(radius) ? byCat.filter((s) => distanceM(userPos, s) <= radius) : byCat;
-  }, [allSellers, subType, userPos, radius]);
-  // Nearest first when we know where the visitor is.
-  const listed = useMemo(() => (userPos ? [...shown].sort((a, b) => distanceM(userPos, a) - distanceM(userPos, b)) : shown), [shown, userPos]);
+  const filtered: Seller[] = useMemo(() => {
+    const byType = subType ? allSellers.filter((s) => s.sub === subType) : allSellers;
+    if (cityNow) return byType.filter((s) => distanceM(cityNow, s) <= CITY_RADIUS_M);
+    return userPos && Number.isFinite(radius) ? byType.filter((s) => distanceM(userPos, s) <= radius) : byType;
+  }, [allSellers, subType, cityNow, userPos, radius]);
+  // Nearest first: to the chosen city, else to the visitor, else to Dhaka. Only the nearest MAX_PINS are drawn.
+  const listed = useMemo(() => {
+    const from: LatLng = cityNow ?? userPos ?? DHAKA;
+    return [...filtered].sort((a, b) => distanceM(from, a) - distanceM(from, b)).slice(0, MAX_PINS);
+  }, [filtered, cityNow, userPos]);
   const colorOf = useCallback((s: Seller) => subtypeById(s.sub)?.color ?? CATEGORIES.find((c) => c.id === s.category)?.color ?? "#39ff9a", []);
 
   function pickGoogle(id: string) {
@@ -103,7 +113,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
   }
 
   // Google embed (no API key needed).
-  const here = userPos ?? DHAKA;
+  const here = cityNow ?? userPos ?? DHAKA;
   const hereStr = `${here.lat.toFixed(6)},${here.lng.toFixed(6)}`;
   const term = googleNow ? googleNow.query : "";
   const q = term ? `${term} near ${hereStr}` : hereStr;
@@ -136,12 +146,12 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
         {google === null ? (
           <div className="hm-fill">
             <SellerMap
-              sellers={shown}
+              sellers={listed}
               color="#39ff9a"
               colorOf={colorOf}
               controlPos="bottom-right"
-              userPos={userPos}
-              accuracy={accuracy}
+              userPos={cityNow ? null : userPos}
+              accuracy={cityNow ? undefined : accuracy}
               selectedId={selectedId}
               onSelect={setSelectedId}
               picking={picking}
@@ -181,7 +191,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
           <div className="hm-top">
             <button type="button" className={`hm-filter-btn${filtersOpen ? " on" : ""}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}>
               <SlidersHorizontal size={16} />
-              <span className="bn" lang="bn">ফিল্টার{subType ? ` · ${SUBTYPES.find((x) => x.id === subType)?.bn ?? ""}` : googleNow ? ` · ${googleNow.bn}` : ""} {filtersOpen ? "▴" : "▾"}</span>
+              <span className="bn" lang="bn">ফিল্টার{subType ? ` · ${SUBTYPES.find((x) => x.id === subType)?.bn ?? ""}` : googleNow ? ` · ${googleNow.bn}` : ""}{cityNow ? ` · ${cityNow.bn}` : ""} {filtersOpen ? "▴" : "▾"}</span>
             </button>
             <div className="hm-top-right">
               <button type="button" className="hm-pillbtn" onClick={startPicking}><MapPin size={16} /><span className="bn" lang="bn">ম্যাপে বসান</span></button>
@@ -195,7 +205,14 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
             <div className="hm-drawer">
               <div className="hm-drawer-title bn" lang="bn">দোকানের ধরন</div>
               <SubFilter visible={settings.visibleSubtypes} allowMore={settings.showSeeMore} value={subType} onChange={(id) => { setGoogle(null); setSelectedId(null); setSubType(id); }} className="hm-sub" />
-              {userPos && (
+              <div className="hm-drawer-sep">
+                <div className="hm-drawer-sub bn" lang="bn">শহর</div>
+                <select className="hm-city bn" lang="bn" aria-label="শহর" value={city ?? ""} onChange={(e) => { setCity(e.target.value || null); setGoogle(null); setSelectedId(null); }}>
+                  <option value="">আমার আশেপাশে</option>
+                  {CITIES.map((c) => <option key={c.id} value={c.id}>{c.bn}</option>)}
+                </select>
+              </div>
+              {userPos && !cityNow && (
                 <div className="hm-drawer-sep">
                   <div className="hm-drawer-sub bn" lang="bn">দূরত্ব</div>
                   <span className="hm-dist" role="group" aria-label="দূরত্ব">
@@ -215,8 +232,8 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
                   </div>
                 </div>
               )}
-              {(subType !== null || google !== null || Number.isFinite(radius)) && (
-                <button type="button" className="hm-clear" onClick={() => { setSubType(null); setGoogle(null); setRadius(Infinity); setSelectedId(null); }}><span className="bn" lang="bn">সব ফিল্টার মুছুন</span></button>
+              {(subType !== null || google !== null || city !== null || Number.isFinite(radius)) && (
+                <button type="button" className="hm-clear" onClick={() => { setSubType(null); setGoogle(null); setCity(null); setRadius(Infinity); setSelectedId(null); }}><span className="bn" lang="bn">সব ফিল্টার মুছুন</span></button>
               )}
             </div>
           )}
@@ -259,7 +276,7 @@ export default function HomeMap({ onLocationFound }: { onLocationFound?: (text: 
               <div className={`hm-sheet${sheetOpen ? " open" : ""}`}>
                 <button type="button" className="hm-handle" aria-label="কাছাকাছি দোকানের তালিকা" aria-expanded={sheetOpen} onClick={() => setSheetOpen((o) => !o)}><i /></button>
                 <div className="hm-sheet-head">
-                  <span className="hm-sheet-title bn" lang="bn">কাছাকাছি দোকান ({bnNum(listed.length)})</span>
+                  <span className="hm-sheet-title bn" lang="bn">কাছাকাছি দোকান ({bnNum(filtered.length)})</span>
                 </div>
                 <div className="hm-list">
                   {listed.length === 0 && <p className="hm-empty bn" lang="bn">এখানে কোনো দোকান পাওয়া যায়নি</p>}

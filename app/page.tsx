@@ -3,6 +3,7 @@
 import Bi from "@/components/Bi";
 import Brand from "@/components/Brand";
 import HomeMap from "@/components/HomeMap";
+import AdBanner from "@/components/AdBanner";
 import SiteMenu from "@/components/SiteMenu";
 import { SITE_NAME } from "@/lib/site";
 
@@ -18,6 +19,11 @@ export default function Home() {
       {/* the map; every filter lives behind the single Filter button */}
       <div className="wrap home-map">
         <HomeMap />
+      </div>
+
+      {/* sponsored slot: only the leaderboard's number 1 can advertise here */}
+      <div className="wrap">
+        <AdBanner />
       </div>
 
       <footer className="site-footer">

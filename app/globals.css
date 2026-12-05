@@ -586,3 +586,17 @@ a.nav-cta:hover,a.primary-cta:hover,.search-button:hover:not(:disabled),.search-
 .hm-drawer .hm-dist button.active{background:var(--st-pc,#005227);border-color:var(--st-primary,#22ff88);color:var(--st-on-pc,#c4ffcd)}
 .page-p{line-height:1.7;font-size:15px;margin:8px 0}
 .page-ul{margin:8px 0 8px 20px;color:var(--muted);line-height:1.8;font-size:15px}
+
+/* ---- Sponsored banner (leaderboard #1) ---- */
+.ad-banner{--ad:#ffba4b;position:relative;display:flex;align-items:center;gap:16px;margin:16px 0;padding:16px 18px;border:1px solid color-mix(in srgb,var(--ad) 55%,transparent);border-radius:16px;background:linear-gradient(115deg,color-mix(in srgb,var(--ad) 20%,#0d1510),#0d1510 70%);box-shadow:0 0 0 1px color-mix(in srgb,var(--ad) 10%,transparent),0 10px 30px #0006}
+.ad-emoji{font-size:38px;line-height:1;flex:none}
+.ad-main{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.ad-tag{align-self:flex-start;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ad);border:1px solid color-mix(in srgb,var(--ad) 60%,transparent);border-radius:99px;padding:2px 8px}
+.ad-head{font-size:17px;line-height:1.35;color:#fff}
+.ad-text{margin:0;font-size:13px;line-height:1.5;color:#c9d6cd}
+.ad-by{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.ad-cta{flex:none;background:var(--ad);color:#0b140f;font-weight:700;font-size:13px;border-radius:99px;padding:10px 18px;transition:transform .15s,filter .15s}
+.ad-cta:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.lb-main .ad-banner{margin:0 0 14px}
+@media(max-width:600px){.ad-banner{flex-wrap:wrap;padding:14px}.ad-emoji{font-size:30px}.ad-cta{width:100%;text-align:center}}
+.hm-city{width:100%;background:#0b140f;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:9px 10px;font:inherit;font-size:13px}

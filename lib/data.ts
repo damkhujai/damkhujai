@@ -32,8 +32,12 @@ export type Settings = {
   leaderboardNote: string;
 };
 
+/** The sponsored banner under the map. Only the leaderboard's weekly #1 (the "hero") can use it, for the week after they win. */
+export type Ad = { enabled: boolean; ownerId: string; brand: string; headline: string; text: string; cta: string; link: string; emoji: string; accent: string };
+
 export type SiteData = {
   rev: number;
+  ad: Ad;
   settings: Settings;
   shops: Shop[];
   reviews: Review[];
